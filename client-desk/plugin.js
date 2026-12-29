@@ -26,9 +26,8 @@ const CSS = `
 :where(.cdk) :where(ul,ol){list-style:none}
 .cdk :focus-visible{outline:2px solid var(--info);outline-offset:-2px}
 .cdk-dim{color:var(--dim);font-size:12.5px}
-.cdk-head{display:flex;align-items:baseline;gap:12px;padding:18px 24px 14px;flex-wrap:wrap}
+.cdk-head{display:flex;align-items:baseline;gap:12px;padding:18px 150px 14px 24px;flex-wrap:wrap}
 .cdk-head h1{font-size:20px;font-weight:650}
-.cdk-head .cdk-btn{margin-left:auto}
 .cdk-btn{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 12px;cursor:pointer}
 .cdk-btn:hover{border-color:var(--dim)}
 .cdk-btn[disabled]{opacity:.5;cursor:default}
