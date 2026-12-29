@@ -15,12 +15,9 @@ import { ROUTES_AREA, SIDEBAR_NAV_AREA, host } from '@hermes/plugin-sdk'
 
 const REFRESH_MS = 30000
 // Agent profile opened by "Review client" and the Email Agent link.
-// Local Windows demo: the Hermes profile folder is 'ca-practice'.
-// Org Memory (production): the registered profile code is 'ca_practice'
-// (profile codes allow only a-z, 0-9 and _). Used when the API reports gateway mode.
-const LOCAL_AGENT_PROFILE = 'ca-practice'
-const ORG_AGENT_PROFILE = 'ca_practice'
-const agentProfileFor = mode => (mode === 'gateway' ? ORG_AGENT_PROFILE : LOCAL_AGENT_PROFILE)
+// The same name everywhere: local Hermes profile and Org Memory profile code
+// (profile codes allow only a-z, 0-9 and _).
+const AGENT_PROFILE = 'ca_practice'
 const agentChatPath = profile => '/chat?profile=' + profile
 const NA = 'Not Available'
 const NO_CLIENT = 'Client Not Identified'
@@ -359,7 +356,7 @@ function atomGet(a) {
   try { return a && typeof a.get === 'function' ? a.get() : undefined } catch (e) { return undefined }
 }
 
-function openEmailAgentDraft(text, onFallback, profile = LOCAL_AGENT_PROFILE) {
+function openEmailAgentDraft(text, onFallback, profile = AGENT_PROFILE) {
   const canDraft = host && typeof host.newChat === 'function' && host.composer && typeof host.composer.setDraft === 'function'
   if (!canDraft) {
     try { if (host && typeof host.navigate === 'function') host.navigate(agentChatPath(profile)) } catch (e) {}
@@ -604,7 +601,7 @@ function renderWorkbench(React, s) {
         detail('Suggested next action', '')),
       !item.client
         ? h('div', { className: 'actions' },
-            h('button', { className: 'btn small', onClick: () => onReview(item, agentProfileFor(payload.mode)) }, 'Review client'),
+            h('button', { className: 'btn small', onClick: () => onReview(item, AGENT_PROFILE) }, 'Review client'),
             h('span', { className: 'small muted' }, 'Opens the Email Agent to identify the client. No client is assigned automatically.'))
         : null)
   }
@@ -756,7 +753,7 @@ function renderWorkbench(React, s) {
         h('button', { className: 'btn ghost small', 'aria-expanded': open ? 'true' : 'false', onClick: () => onToggle(e.key) },
           open ? 'Hide messages' : 'Show ' + msgs.length + (msgs.length === 1 ? ' message' : ' messages')),
         !e.client && msgs.length
-          ? h('button', { className: 'btn small', onClick: () => onReview(msgs[0], agentProfileFor(payload.mode)) }, 'Review client')
+          ? h('button', { className: 'btn small', onClick: () => onReview(msgs[0], AGENT_PROFILE) }, 'Review client')
           : null,
         !e.client && msgs.length ? h('span', { className: 'small muted' }, 'Opens the Email Agent to identify the client. No client is assigned automatically.') : null,
         assignOn && e.enquiry_id && e.client && ra.id !== e.enquiry_id
@@ -1118,10 +1115,6 @@ export default {
 
   register(ctx) {
     const Page = makePage(ctx)
-    // The link is registered before any data loads, so it follows the Desktop's active
-    // profile: 'ca_practice' in an Org Memory runtime, otherwise the local 'ca-practice'.
-    const navProfile = atomGet(host && host.state && host.state.profile) === ORG_AGENT_PROFILE ? ORG_AGENT_PROFILE : LOCAL_AGENT_PROFILE
-
     ctx.registerMany([
       {
         id: 'my-dashboard-page',
@@ -1152,7 +1145,7 @@ export default {
           area: SIDEBAR_NAV_AREA,
           enabled: agent,
           data: {
-            path: agentChatPath(navProfile),
+            path: agentChatPath(AGENT_PROFILE),
             label: 'Email Agent',
             codicon: 'mail'
           }
