@@ -473,9 +473,20 @@ function Customer({ ctx, api, ckey }) {
 }
 
 // ---------------------------------------------------------------- calendar ----
-// Today's events from the user's own Google Calendar, read by the backend through Hermes' native
-// Google Calendar connector. Times come from the calendar; nothing here is written by Hermes.
+// Behind the company gateway: today's events of the signed-in person's own Google Calendar, with a state that says
+// what to show (connected, not_connected, reconnect, unavailable, not_set_up). On a personal Hermes: read by the backend
+// through Hermes' native Google Calendar connector, no state. Times come from the calendar; nothing here is written by Hermes.
 const CAL_POLL_MS = 5 * 60 * 1000
+
+const CAL_WAIT_MS = 5 * 1000
+const CAL_WAIT_FOR_MS = 5 * 60 * 1000
+const CAL_NOTES = {
+  not_connected: 'See today\'s meetings here. Hermes can only view your calendar, and only you see it.',
+  reconnect: 'Google no longer allows access to your calendar. Please connect it again.',
+  unavailable: 'Could not read your calendar just now. Press Refresh to try again.',
+  not_set_up: 'Google Calendar is not set up for your company yet.',
+}
+const timeZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' } catch (_) { return 'UTC' } }
 
 const hhmm = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 const openLink = (url) => {
@@ -524,12 +535,18 @@ const CAL_CHAT_RULES = 'You are answering inside the Founders view calendar card
   'Never create, change, delete or reply to calendar events and never send any message from here; if asked, say that ' +
   'this card is read-only and the change can be made in a normal Hermes chat. Do not invent attendees, times or facts.'
 
+// Behind the gateway the agent has no access to the person's calendar, so it answers from the events on the card only.
+const CAL_CHAT_RULES_OWN = 'You are answering inside the Founders view calendar card. Plain, short sentences, no markdown. ' +
+  'The events below are the person\'s own calendar for today and are all you know about it: do not call any calendar tool. ' +
+  'Never create, change, delete or reply to calendar events and never send any message from here; if asked, say that ' +
+  'this card is read-only. Do not invent attendees, times or facts.'
+
 function calendarContext(events) {
   return events.map((e) => ({ title: e.title, start: e.start, end: e.end, allDay: e.allDay,
     location: e.location, invited: e.with, moreInvited: Math.max(0, e.attendees - (e.with || []).length) }))
 }
 
-function CalendarChat({ events, seed, onSeedUsed }) {
+function CalendarChat({ events, rules, seed, onSeedUsed }) {
   const [msgs, setMsgs] = useState([])
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
@@ -544,7 +561,7 @@ function CalendarChat({ events, seed, onSeedUsed }) {
     const update = (t) => setMsgs((m) => m.slice(0, -1).concat({ who: 'bot', text: t }))
     const first = !sid.current
     const prompt = first
-      ? `${CAL_CHAT_RULES}\n\nToday is ${new Date().toDateString()}. Today's calendar (JSON):\n` +
+      ? `${rules}\n\nToday is ${new Date().toDateString()}. Today's calendar (JSON):\n` +
         `${JSON.stringify(calendarContext(events))}\n\nQuestion: ${question}`
       : question
     const session = sid.current ? Promise.resolve(sid.current) : openHiddenSession('Founders view calendar')
@@ -552,7 +569,7 @@ function CalendarChat({ events, seed, onSeedUsed }) {
       .then((id) => { sid.current = id; return askInSession(id, prompt, update) })
       .catch((e) => update(`Hermes could not answer: ${errText(e)}`))
       .finally(() => setBusy(false))
-  }, [busy, events])
+  }, [busy, events, rules])
   useEffect(() => { if (seed) { send(seed); onSeedUsed() } }, [seed, send, onSeedUsed])
   const reset = () => { sid.current = null; setMsgs([]) }
   const examples = ['What should I prepare for my next meeting?', 'Do any of today\'s meetings involve a customer who needs attention?', 'When am I free today?']
@@ -579,7 +596,7 @@ function Schedule({ ctx, api, tick }) {
     setBusy(true)
     const fromAgent = () => { viaAgent.current = true; return askHermes(CAL_PROMPT, () => {}).then(parseCalendarReply) }
     const read = viaAgent.current ? fromAgent()
-      : api(`/calendar/today${refresh ? '?refresh=true' : ''}`).catch((e) => { if (routeMissing(e)) return fromAgent(); throw e })
+      : api(`/calendar/today?tz=${encodeURIComponent(timeZone())}${refresh ? '&refresh=true' : ''}`).catch((e) => { if (routeMissing(e)) return fromAgent(); throw e })
     return read
       .then((d) => { setData(d); setErr(null) })
       .catch((e) => setErr(errText(e)))
@@ -592,6 +609,17 @@ function Schedule({ ctx, api, tick }) {
     const clock = setInterval(() => setNow(Date.now()), 60 * 1000)
     return () => { clearInterval(id); clearInterval(clock) }
   }, [load])
+  // After Connect the person is in the browser; look every few seconds until the calendar is there.
+  const state = data && data.state
+  const [waitUntil, setWaitUntil] = useState(0)
+  const waiting = waitUntil > 0 && state !== 'connected'
+  useEffect(() => { if (state === 'connected') setWaitUntil(0) }, [state])
+  useEffect(() => {
+    if (!waiting) return undefined
+    const id = setInterval(() => { if (Date.now() > waitUntil) setWaitUntil(0); else load(false) }, CAL_WAIT_MS)
+    return () => clearInterval(id)
+  }, [waiting, waitUntil, load])
+  const connect = () => { openLink(data.connectUrl); setWaitUntil(Date.now() + CAL_WAIT_FOR_MS) }
   const toggle = () => { setMin(!min); ctx.storage.set('calMin', !min) }
   const [seed, setSeed] = useState(null)
   const clearSeed = useCallback(() => setSeed(null), [])
@@ -601,6 +629,7 @@ function Schedule({ ctx, api, tick }) {
   const next = rows.find((r) => !r.e.allDay && !r.t.past && !r.t.live)
   const left = rows.filter((r) => !r.t.past).length
   const summary = !data ? (err ? 'Could not read your calendar' : 'Loading')
+    : CAL_NOTES[state] ? (state === 'unavailable' ? 'Could not read your calendar' : 'Not connected')
     : events.length === 0 ? 'Nothing on your calendar today'
       : next ? `${plural(left, 'event')} left · next ${hhmm(next.e.start)} ${next.e.title}`
         : left ? `${plural(left, 'event')} left` : `${plural(events.length, 'event')} today, all done`
@@ -610,10 +639,13 @@ function Schedule({ ctx, api, tick }) {
       h('b', null, "Today's calendar"),
       h('span', { className: 'ecd-upd', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 } }, summary),
       h('span', { className: 'ecd-grow' }),
+      !min && state === 'connected' && data.connectUrl && h('button', { className: 'ecd-link', title: data.account, onClick: () => openLink(data.connectUrl) }, 'Manage'),
       !min && h('button', { className: 'ecd-link', disabled: busy, onClick: () => load(true) }, busy ? 'Refreshing…' : 'Refresh'),
       h('button', { className: 'ecd-link', onClick: toggle, 'aria-expanded': !min }, min ? 'Show' : 'Hide')),
     !min && err && h('div', { className: 'ecd-err' }, err),
     !min && !data && !err && h('div', { className: 'ecd-note ecd-dots' }, 'Reading your calendar'),
+    !min && CAL_NOTES[state] && h('div', { className: 'ecd-note' }, waiting ? 'Finish connecting in your browser. This card updates by itself.' : CAL_NOTES[state]),
+    !min && CAL_NOTES[state] && data.connectUrl && h('button', { className: 'ecd-btn', style: { marginTop: 8 }, onClick: connect }, waiting ? 'Open the browser page again' : 'Connect Google Calendar'),
     !min && rows.length > 0 && h('ul', null, rows.map(({ e, t }) => h('li', { key: e.id, 'data-past': t.past },
       h('span', { className: 't' }, t.label),
       h('span', { className: 'ti', title: e.location || e.title },
@@ -627,7 +659,7 @@ function Schedule({ ctx, api, tick }) {
         h('button', { className: 'ecd-link', onClick: () => setSeed(`Prepare me for "${e.title}" at ${t.label}: who is attending, ` +
           'what we know about them, and what I should have ready.') }, 'Ask'),
         e.openLink && h('button', { className: 'ecd-link', onClick: () => openLink(e.openLink) }, 'Open'))))),
-    !min && data && h(CalendarChat, { events, seed, onSeedUsed: clearSeed }))
+    !min && data && !CAL_NOTES[state] && h(CalendarChat, { events, rules: state ? CAL_CHAT_RULES_OWN : CAL_CHAT_RULES, seed, onSeedUsed: clearSeed }))
 }
 
 // ---------------------------------------------------------------- page --------
