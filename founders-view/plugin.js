@@ -52,6 +52,8 @@ const CSS = `
 .ecd-tab{border:0;background:none;padding:5px 10px;border-radius:8px;cursor:pointer;color:var(--dim);font-weight:600}
 .ecd-tab[aria-selected=true]{background:var(--soft);color:inherit}
 .ecd-bar select{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 8px}
+/* The open list is drawn by the system in its own light or dark scheme, which can differ from the theme: use its matching pair. */
+.ecd option{background-color:Canvas;color:CanvasText}
 .ecd-search{position:relative;margin-left:auto;width:min(300px,100%)}
 .ecd-search input{width:100%;border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 10px}
 .ecd-results{position:absolute;top:110%;left:0;right:0;z-index:6;border:1px solid var(--line);border-radius:10px;

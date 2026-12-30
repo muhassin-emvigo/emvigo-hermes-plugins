@@ -48,6 +48,8 @@ const CSS = `
 .swb select{border:1px solid var(--line);background:var(--ui-bg-primary,Canvas);border-radius:8px;padding:5px 8px;max-width:230px}
 .swb-filters label{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12.5px}
 .swb-filters select{color:var(--ui-text-primary,CanvasText)}
+/* The open list is drawn by the system in its own light or dark scheme, which can differ from the theme: use its matching pair. */
+.swb option{background-color:Canvas;color:CanvasText}
 .swb input{border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 10px;min-width:0}
 .swb table{width:100%;border-collapse:collapse} .swb th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 8px 4px 0}
 .swb td{padding:6px 8px 6px 0;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
