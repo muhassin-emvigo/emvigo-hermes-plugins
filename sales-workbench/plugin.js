@@ -424,7 +424,7 @@ function Workbench({ ctx }) {
       h('button', { className: 'swb-btn', disabled: busy, onClick: () => { load(true); setTick((n) => n + 1) } }, busy ? 'Refreshing…' : 'Refresh')),
     h('div', { className: 'swb-tabs', role: 'tablist' }, TABS.map(([id, label]) => h('button', { key: id, role: 'tab', 'aria-selected': tab === id, onClick: () => go(id) }, label))),
     data && err && h('p', { className: 'swb-err' }, `Could not refresh: ${err}. Showing what we had.`),
-    data && view.role === 'executive' && !view.owner && !NOT_YET[tab] && h('p', { className: 'swb-card' }, 'Your Zoho name is not set yet, so only people who are not in Zoho are shown. Ask an administrator to set it under Sales access.'),
+    data && view.role === 'executive' && !view.owner && !NOT_YET[tab] && h('p', { className: 'swb-card' }, `Your Zoho name is not set yet, so ${view.unlinked === false ? 'there are no customers to show' : 'only people who are not in Zoho are shown'}. Ask an administrator to set it under Sales access.`),
     NOT_YET[tab] ? h('section', { className: 'swb-card' }, h('h2', null, NOT_YET[tab][0]), h('p', { className: 'swb-dim', style: { margin: 0 } }, NOT_YET[tab][1]))
       : !data ? h('p', { className: err ? 'swb-err' : 'swb-small' }, err ? `Could not load your customers: ${err}` : 'Loading your customers…')
         : tab === 'today' ? h(Today, { api, data, tick, onPick: pick })
