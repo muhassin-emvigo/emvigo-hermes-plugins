@@ -342,12 +342,19 @@ function useAgentText() {
   const [text, setText] = useState('')
   const [state, setState] = useState('idle')
   const [err, setErr] = useState(null)
+  // Each run is numbered; a reply that arrives after a newer run or a reset (another customer was opened) is dropped.
+  const turn = useRef(0)
   const run = useCallback((prompt) => {
+    const mine = ++turn.current
+    const live = () => mine === turn.current
     setState('writing'); setErr(null); setText('')
-    return askHermes(prompt, setText).then(() => setState('done')).catch((e) => { setState('failed'); setErr(errText(e)) })
+    return askHermes(prompt, (t) => { if (live()) setText(t) })
+      .then((t) => { if (!live()) return null; setState('done'); return t })
+      .catch((e) => { if (live()) { setState('failed'); setErr(errText(e)) } return null })
   }, [])
-  const reset = useCallback(() => { setText(''); setState('idle'); setErr(null) }, [])
-  return { text, state, err, run, reset }
+  const show = useCallback((t) => { turn.current++; setText(t); setState('done'); setErr(null) }, [])
+  const reset = useCallback(() => { turn.current++; setText(''); setState('idle'); setErr(null) }, [])
+  return { text, state, err, run, show, reset }
 }
 
 function AgentOut({ a, label }) {
@@ -366,6 +373,7 @@ function copyText(ctx, text) {
 
 function Customer({ ctx, api, ckey }) {
   const [c, setC] = useState(null)
+  const [loaded, setLoaded] = useState(null)  // the ckey that c and history belong to
   const [history, setHistory] = useState(null)
   const [more, setMore] = useState(false)
   const [err, setErr] = useState(null)
@@ -376,26 +384,29 @@ function Customer({ ctx, api, ckey }) {
   const cache = useRef({})
 
   useEffect(() => {
-    if (!ckey) return
-    setC(null); setHistory(null); setErr(null); setQuestion('')
+    if (!ckey) return undefined
+    let gone = false  // a quicker click on another customer: this answer is no longer wanted
+    setC(null); setLoaded(null); setHistory(null); setErr(null); setQuestion('')
     summary.reset(); draft.reset(); answer.reset()
     Promise.all([api(`/customer/${encodeURIComponent(ckey)}`), api(`/customer/${encodeURIComponent(ckey)}/timeline`)])
-      .then(([cu, tl]) => { setC(cu.customer); setHistory(tl.items); setMore(tl.more) })
-      .catch((e) => setErr(errText(e)))
+      .then(([cu, tl]) => { if (!gone) { setC(cu.customer); setHistory(tl.items); setMore(tl.more); setLoaded(ckey) } })
+      .catch((e) => { if (!gone) setErr(errText(e)) })
+    return () => { gone = true }
   }, [api, ckey])
 
-  // Summary is written once per customer per page visit.
+  // Summary is written once per customer per page visit, and only from that customer's own facts: right after a
+  // click, c and history still hold the previous customer's until the new ones arrive.
   useEffect(() => {
-    if (!c || !history) return
-    if (cache.current[ckey]) return
-    cache.current[ckey] = true
+    if (!c || !history || loaded !== ckey) return
+    if (cache.current[ckey]) { summary.show(cache.current[ckey]); return }
     summary.run(`${STYLE}\n\nIn 2 or 3 sentences: what is going on with this customer, and what should we do next?\n\n` +
       `Facts (JSON):\n${JSON.stringify(customerFacts(c, history))}`)
-  }, [c, history, ckey])
+      .then((t) => { if (t) cache.current[ckey] = t })
+  }, [c, history, loaded, ckey])
 
   if (!ckey) return h('div', { className: 'ecd-empty' }, 'Pick a customer on the left.')
   if (err) return h('div', { className: 'ecd-empty' }, `Could not open this customer: ${err}`)
-  if (!c) return h('div', { className: 'ecd-empty' }, 'Opening…')
+  if (!c || loaded !== ckey) return h('div', { className: 'ecd-empty' }, 'Opening…')
 
   const inZoho = c.kind !== 'not_in_crm'
   const via = Object.keys(c.channels || {}).map((k) => SOURCE[k]).join(' and ')
