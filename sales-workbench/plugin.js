@@ -12,6 +12,9 @@ const PATH = '/sales-workbench'
 const POLL_MS = 5 * 60 * 1000
 const CONNECT_POLL_MS = 5000
 const AGENT_TIMEOUT_MS = 120 * 1000
+const INBOX_PEOPLE = 40 // each person's emails are one read
+const INBOX_AT_ONCE = 4
+const CUT_AT = 400 // Founders view sends the first 400 characters of a message
 
 const CSS = `
 .swb{--risk:var(--ui-danger,#d4553f);--warn:var(--ui-warning,#c58a1d);--good:var(--ui-success,#3f9a64);--info:var(--ui-accent,#2f8fa3);
@@ -57,6 +60,7 @@ const CSS = `
 .swb-chat{display:flex;flex-direction:column;gap:8px;margin:12px 0}
 .swb-chat div{padding:8px 12px;border-radius:10px;white-space:pre-line;max-width:85%;background:var(--soft);align-self:flex-start;overflow-wrap:anywhere}
 .swb-chat div.you{align-self:flex-end;background:color-mix(in srgb,var(--info) 14%,transparent)}
+.swb-tag{font-size:12px;font-weight:600;color:var(--warn);white-space:nowrap} .swb-mail{padding:10px 0;border-top:1px solid var(--line)} .swb-mail,.swb-row,.swb-card h2{overflow-wrap:anywhere}
 .swb-ask{display:flex;gap:8px} .swb-ask input{flex:1}
 @media (max-width:900px){.swb{padding:16px}.swb-split{grid-template-columns:minmax(0,1fr)}}
 `
@@ -64,7 +68,6 @@ const CSS = `
 // Panels that wait for something outside this page. They say what is missing instead of showing made-up data.
 const TABS = [['today', 'Today'], ['inbox', 'Inbox'], ['deals', 'Leads and Deals'], ['upwork', 'Upwork'], ['ask', 'Ask the Agent']]
 const NOT_YET = {
-  inbox: ['Inbox is not connected yet', 'It will show the shared Sales, Info and Upwork mailboxes once this app is given access to them.'],
   upwork: ['Upwork is not connected yet', 'It will show jobs worth bidding on. A person will always approve a bid before it is sent.'],
 }
 const LANES = [['now', 'Needs you today'], ['week', 'This week'], ['watch', 'Keep an eye on']]
@@ -278,6 +281,62 @@ function Deals({ api, data, leads, sel, onPick }) {
       h('div', { className: 'swb-card' }, h(Customer, { api, id: sel }))))
 }
 
+// The newest email of everyone on the person's lists who has written by email. Read through the same limited route as a customer's history.
+async function readInbox(api, rows) {
+  const people = [...new Map(rows.filter((r) => r.channels.includes('email')).map((r) => [r.key, r])).values()]
+  const todo = people.slice(0, INBOX_PEOPLE), found = []
+  let failed = 0
+  const worker = async () => {
+    for (let r = todo.shift(); r; r = todo.shift()) {
+      try {
+        const mails = (await api(`/customer/${encodeURIComponent(r.key)}/timeline`)).items.filter((i) => i.kind === 'message' && i.channel === 'email')
+        if (mails.length) found.push({ row: r, mails, waiting: mails[0].direction === 'in' && r.signals.some((x) => x.type === 'waiting') })
+      } catch (_) { failed += 1 }
+    }
+  }
+  await Promise.all(Array.from({ length: INBOX_AT_ONCE }, worker))
+  return { threads: found.sort((a, b) => (a.mails[0].at < b.mails[0].at ? 1 : -1)), failed, more: Math.max(0, people.length - INBOX_PEOPLE) }
+}
+
+function Inbox({ api, data, leads, onPick }) {
+  const [box, setBox] = useState(null)
+  const [sel, setSel] = useState(null)
+  const [only, setOnly] = useState(false)
+  useEffect(() => {
+    let live = true
+    readInbox(api, [...data.queue, ...leads.prospects]).then((b) => { if (live) setBox(b) })
+    return () => { live = false }
+  }, [api, data, leads])
+  if (!box) return h('p', { className: 'swb-small' }, 'Reading the emails…')
+  const waiting = box.threads.filter((t) => t.waiting).length
+  const shown = only ? box.threads.filter((t) => t.waiting) : box.threads
+  const open = shown.find((t) => t.row.key === sel)
+  const missed = box.failed > 0 && h('p', { className: 'swb-err' }, `Could not read the emails of ${plural(box.failed, 'person', 'people')}. Press Refresh to try again.`)
+  if (!box.threads.length) return h('section', { className: 'swb-card' }, missed || h('p', { className: 'swb-dim', style: { margin: 0 } }, 'No emails from people who need attention.'))
+  const mailFacts = async () => ({ name: open.row.name, inZoho: open.row.inCrm, waitingForOurReply: open.waiting,
+    emails: open.mails.slice(0, 10).map((m) => ({ when: m.at, from: m.direction === 'in' ? 'them' : 'us', subject: m.subject, text: m.text })) })
+  return h('div', null, missed,
+    h('div', { className: 'swb-bar' },
+      [[false, `All (${box.threads.length})`], [true, `Waiting for a reply (${waiting})`]].map(([v, label]) => h('button', { key: label, className: 'swb-btn', 'aria-pressed': only === v, style: only === v ? { fontWeight: 600, borderColor: 'var(--info)' } : null, onClick: () => setOnly(v) }, label)),
+      h('span', { className: 'swb-small' }, `Emails from people who need attention${box.more ? `. ${box.more} more are not shown` : ''}`)),
+    h('div', { className: 'swb-split' },
+      h('div', { className: 'swb-card' }, shown.length === 0 ? h('p', { className: 'swb-dim' }, 'Nobody is waiting for a reply.')
+        : h('ul', { className: 'swb-list' }, shown.map((t) => h('li', { key: t.row.key }, h('button', { className: 'swb-row', 'aria-current': t.row.key === sel, onClick: () => setSel(t.row.key) },
+            h('b', null, t.row.name), h('span', { className: 'swb-small' }, `  ${when(t.mails[0].at)}${t.row.inCrm ? '' : '  Not in Zoho'}`),
+            h('span', { className: 'swb-why' }, t.mails[0].subject || t.mails[0].text.slice(0, 90) || 'No subject'),
+            t.waiting && h('span', { className: 'swb-tag' }, 'Waiting for a reply')))))),
+      h('div', { className: 'swb-card' }, !open ? h('p', { className: 'swb-dim' }, 'Pick an email to read it.') : h('article', { key: sel },
+        h('h2', { style: { fontSize: 18, marginBottom: 2 } }, open.row.name),
+        h('div', { className: 'swb-dim' }, [open.row.inCrm ? 'In Zoho' : 'Not yet in Zoho', open.row.owner && `looked after by ${open.row.owner}`].filter(Boolean).join(' · '), '  ',
+          h('button', { className: 'swb-link', onClick: () => onPick(sel) }, 'Open customer')),
+        h('div', { className: 'swb-sec' }, h(AskBox, { facts: mailFacts, placeholder: 'Ask about these emails', ideas: ['Draft a reply', 'Summarise these emails'] }),
+          h('p', { className: 'swb-small' }, 'Drafts are for you to copy. Nothing is sent from here.')),
+        open.mails.map((m, i) => h('div', { key: i, className: 'swb-mail' },
+          h('b', null, m.subject || 'No subject'),
+          h('div', { className: 'swb-small' }, `${m.direction === 'in' ? m.who || 'They' : 'We'} wrote, ${when(m.at)}`),
+          h('div', { className: 'swb-said' }, m.text, m.text.length >= CUT_AT ? '… (first part only)' : '')))))))
+}
+
 function Today({ api, data, tick, onPick }) {
   const now = data.queue.filter((r) => r.lane === 'now'), w = data.glance.waiting
   return h('div', { className: 'swb-cols' },
@@ -330,6 +389,7 @@ function Workbench({ ctx }) {
     NOT_YET[tab] ? h('section', { className: 'swb-card' }, h('h2', null, NOT_YET[tab][0]), h('p', { className: 'swb-dim', style: { margin: 0 } }, NOT_YET[tab][1]))
       : !data ? h('p', { className: err ? 'swb-err' : 'swb-small' }, err ? `Could not load your customers: ${err}` : 'Loading your customers…')
         : tab === 'today' ? h(Today, { api, data, tick, onPick: pick })
+          : tab === 'inbox' ? h(Inbox, { api, data, leads, onPick: pick })
           : tab === 'deals' ? h(Deals, { api, data, leads, sel, onPick: setSel })
             : h('section', { className: 'swb-card' }, h('h2', null, 'Ask about your customers'),
                 h('p', { className: 'swb-dim' }, 'Hermes answers from the customers you can see here. It cannot send or change anything.'),
