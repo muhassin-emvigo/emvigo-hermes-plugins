@@ -315,7 +315,8 @@ const MATCH_FLAG_LABEL = {
   sender_matches_other_client: "sender's contact belongs to another client",
   message_client_differs_from_enquiry: 'a message is linked to a different client than the enquiry',
   messages_link_different_clients: 'messages are linked to different clients',
-  uncertain_client_match: 'sender email is registered to more than one client'
+  uncertain_client_match: 'the client could not be identified with certainty',
+  received_at_other_owner_mailbox: "sent to another owner's mailbox"
 }
 
 // CA-005: why an item needs a person. Shown only; nothing is sent to the client.
@@ -404,7 +405,8 @@ function renderWorkbench(React, s) {
   const onToggle = s.onToggle || (() => {})
   const wrap = children => h('div', { className: 'ca-wb' }, h('div', { className: 'wrap' }, children))
   const gw = !!(payload && payload.mode === 'gateway')
-  const restoreAct = gw ? s.restoreActions || null : null
+  const viewOnly = !!(payload && payload.view_only)
+  const restoreAct = gw && !viewOnly ? s.restoreActions || null : null
   // CA-008: assignment fields and Reassign appear only when the API (gateway mode) provides them.
   const assignOn = gw && !!(payload && payload.assignment_available) && !!raAct
   // CA-008 suggested replies: only when the API has them switched on.
@@ -463,8 +465,9 @@ function renderWorkbench(React, s) {
         h('div', { className: 'small', style: { marginTop: 6 } }, authProblem
           ? (payload.status === 503
               ? 'Access is checked by the Org Memory gateway. Data stays hidden until it is reachable; press Refresh to try again.'
-              : 'Your Org Memory session is missing, expired or not permitted for CA Practice. Sign in through Org Memory and launch CA Practice again.')
-          : 'Check that the Gmail Memory API is running on this machine (deploy/gmail-memory-api/start-gmail-memory-api.ps1), then press Refresh.'))
+              : s.demo ? 'Only made-up data may be shown without signing in.' : 'Your Org Memory session is missing, expired or not permitted for CA Practice. Sign in through Org Memory and launch CA Practice again.')
+          : 'Check that the Gmail Memory API is running on this machine, then press Refresh.'),
+        s.onDemo ? h('div', { className: 'actions' }, h('button', { className: 'btn ghost small', onClick: () => s.onDemo(!s.demo) }, s.demo ? 'Back to my messages' : 'Show demo data instead')) : null)
     ])
   }
 
@@ -559,6 +562,7 @@ function renderWorkbench(React, s) {
   }
   const waWithText = item => multi && channelOf(item) === 'whatsapp' && txt(item.text)
   const detail = (label, value) => h('div', { key: label }, h('dt', null, label), h('dd', null, value || h('span', { className: 'na' }, NA)))
+  const recipientLine = (label, list) => ((list || []).length ? ' · ' + label + ': ' + list.map(a => (txt(a.name) ? txt(a.name) + ' <' + txt(a.address) + '>' : txt(a.address))).join(', ') : '')
   const workItem = item => {
     const ks = keyStatus(item)
     const cls = ['item', item.is_urgent ? 'urgent' : '', ks === 'overdue' ? 'overdue' : '', ks === 'upcoming' || ks === 'today' ? 'upcoming' : '', !item.client ? 'unmatched' : ''].join(' ')
@@ -571,7 +575,7 @@ function renderWorkbench(React, s) {
         h('div', { style: { minWidth: 0, flex: '1 1 320px' } },
           h('div', { className: 'client' + (item.client ? '' : ' none') }, clientName(item)),
           waWithText(item) && !txt(item.subject) ? null : h('div', { className: 'subject' + (!txt(item.subject) && channelOf(item) === 'whatsapp' ? ' preview' : '') }, subjectLine(item)),
-          h('div', { className: 'meta' }, 'From: ' + senderLine(item) + ' · Received ' + (fmtDateTime(item.received_at) || NA) + ' · Source: ' + (item.source || 'Gmail') +
+          h('div', { className: 'meta' }, 'From: ' + senderLine(item) + recipientLine('To', item.to) + recipientLine('Cc', item.cc) + ' · Received ' + (fmtDateTime(item.received_at) || NA) + ' · Source: ' + (item.source || 'Gmail') +
             (multi && item.direction ? ' · ' + (item.direction === 'outbound' ? 'Reply sent by the firm' : 'Received from client') : ''))),
         h('div', { className: 'badges' },
           multi ? h('span', { className: 'b ch-' + channelOf(item) }, CHANNEL_LABEL[channelOf(item)] || channelOf(item)) : null,
@@ -599,7 +603,7 @@ function renderWorkbench(React, s) {
         detail('Return / compliance period', ''),
         detail('Documents pending from client', item.is_document_request ? 'Classified as a document request. Which documents are pending is not recorded.' : ''),
         detail('Suggested next action', '')),
-      !item.client
+      !item.client && !viewOnly
         ? h('div', { className: 'actions' },
             h('button', { className: 'btn small', onClick: () => onReview(item, AGENT_PROFILE) }, 'Review client'),
             h('span', { className: 'small muted' }, 'Opens the Email Agent to identify the client. No client is assigned automatically.'))
@@ -609,7 +613,7 @@ function renderWorkbench(React, s) {
   // ---- CA-008 reassignment (checked and recorded by Org Memory; preview, then confirm) ----
   const reassignPanel = e => {
     const d = ra.data
-    const who = p => (p ? txt(p.label) : 'Not assigned')
+    const who = p => (p ? (txt(p.name) ? txt(p.name) + ' (' + txt(p.label) + ')' : txt(p.label)) : 'Not assigned')
     const body = []
     if (ra.loading) body.push(h('p', { key: 'l', className: 'muted' }, 'Checking who this enquiry can be assigned to…'))
     if (d) {
@@ -627,7 +631,7 @@ function renderWorkbench(React, s) {
             h('label', { htmlFor: 'ra-emp' }, 'New employee'),
             h('select', { id: 'ra-emp', value: ra.choice || '', onChange: ev => raAct.set({ choice: ev.target.value }) },
               [h('option', { key: '_', value: '' }, 'Choose an employee')].concat(eligible.map(x =>
-                h('option', { key: x.employee_id, value: x.employee_id }, txt(x.label) + ' · ' + x.open_assignments + ' open'))))),
+                h('option', { key: x.employee_id, value: x.employee_id }, [x.name, x.email, x.label].map(txt).filter(Boolean).join(' · ') + ' · ' + x.open_assignments + ' open'))))),
           h('div', { className: 'field', style: { flex: '1 1 260px' } },
             h('label', { htmlFor: 'ra-reason' }, 'Reason'),
             h('textarea', { id: 'ra-reason', maxLength: 500, value: ra.reason || '', onChange: ev => raAct.set({ reason: ev.target.value }) }))),
@@ -637,8 +641,10 @@ function renderWorkbench(React, s) {
       } else {
         const pv = ra.preview
         body.push(h('div', { key: 'p', className: 'confirm', role: 'alert' },
-          h('div', null, h('b', null, 'Confirm: '), 'reassign enquiry #' + pv.enquiry_id + ' from ' + who(pv.current) + ' to ' + who(pv.new) + '.'),
+          h('div', null, h('b', null, 'Confirm: '), 'reassign this enquiry from ' + who(pv.current) + ' to ' + who(pv.new) + '.'),
           h('div', { className: 'small' }, 'Reason: ' + txt(pv.reason)),
+          pv.new && txt(pv.new.email) ? h('div', { className: 'small' }, 'Employee email: ' + txt(pv.new.email)) : null,
+          h('div', { className: 'small' }, 'Only this enquiry moves. It leaves the current queue; the client owner and the messages stay as they are.'),
           h('div', { className: 'small' }, 'The change is checked and recorded by Org Memory.'),
           h('div', { className: 'actions' },
             h('button', { className: 'btn small', disabled: ra.busy, onClick: raAct.confirm }, ra.busy ? 'Saving…' : 'Confirm reassignment'),
@@ -727,7 +733,9 @@ function renderWorkbench(React, s) {
           h('div', { className: 'latest' }, h('b', null, 'Latest (' + (CHANNEL_LABEL[e.latest_channel] || e.latest_channel) + '): '),
             e.latest_channel === 'whatsapp' && txt(e.latest_preview) ? h('span', { className: 'preview' }, '"' + txt(e.latest_preview) + '"') : (txt(e.latest_preview) || NA)),
           h('div', { className: 'meta' }, 'Last activity ' + (fmtDateTime(e.last_activity_at) || NA) + ' · ' + e.message_count + (e.message_count === 1 ? ' message' : ' messages') +
-            (e.enquiry_id ? ' · Enquiry #' + e.enquiry_id : ' · No enquiry linked'))),
+            (e.enquiry_id ? '' : ' · No enquiry linked')),
+          (e.client_contacts || []).length || e.unverified_contacts
+            ? h('div', { className: 'meta' }, 'Client contact: ' + [...(e.client_contacts || []).map(txt), e.unverified_contacts ? e.unverified_contacts + ' not verified yet' : ''].filter(Boolean).join(' · ')) : null),
         h('div', { className: 'badges' },
           h('span', { className: 'b ch-' + (label === 'Both' ? 'both' : label === 'WhatsApp' ? 'whatsapp' : 'email') }, label === 'Both' ? 'Gmail + WhatsApp' : label),
           reviewBadge(e),
@@ -742,7 +750,7 @@ function renderWorkbench(React, s) {
         h('span', { className: 'lab' }, h('b', null, 'Work type: '), workType(e.category_raw) || NA),
         h('span', { className: 'lab' }, h('b', null, 'Status: '), e.status || NA),
         assignOn
-          ? h('span', { className: 'lab' }, h('b', null, 'Assigned to: '), e.assignment ? txt(e.assignment.label) + (e.assignment.assigned_to_you ? ' (you)' : '') : 'Not assigned')
+          ? h('span', { className: 'lab' }, h('b', null, 'Assigned to: '), e.assignment ? (e.assignment.assigned_to_you && emp && txt(emp.display_name) ? txt(emp.display_name) : txt(e.assignment.label)) + (e.assignment.assigned_to_you ? ' (you)' : '') : txt(e.assigned_employee) || 'Not assigned')
           : h('span', { className: 'lab' }, h('b', null, 'Assigned to: '), txt(e.assigned_employee) || NA),
         assignOn ? h('span', { className: 'lab' }, h('b', null, 'Client owner: '), txt(e.assigned_employee) || NA) : null,
         assignOn && e.deadline_at && !e.overdue ? h('span', { className: 'lab' }, h('b', null, 'Reply due: '), fmtDateTime(e.deadline_at)) : null,
@@ -752,13 +760,15 @@ function renderWorkbench(React, s) {
       h('div', { className: 'actions' },
         h('button', { className: 'btn ghost small', 'aria-expanded': open ? 'true' : 'false', onClick: () => onToggle(e.key) },
           open ? 'Hide messages' : 'Show ' + msgs.length + (msgs.length === 1 ? ' message' : ' messages')),
-        !e.client && msgs.length
+        !e.client && msgs.length && !viewOnly
           ? h('button', { className: 'btn small', onClick: () => onReview(msgs[0], AGENT_PROFILE) }, 'Review client')
           : null,
-        !e.client && msgs.length ? h('span', { className: 'small muted' }, 'Opens the Email Agent to identify the client. No client is assigned automatically.') : null,
+        !e.client && msgs.length && !viewOnly ? h('span', { className: 'small muted' }, 'Opens the Email Agent to identify the client. No client is assigned automatically.') : null,
         assignOn && e.enquiry_id && e.client && ra.id !== e.enquiry_id
           ? h('button', { className: 'btn ghost small', onClick: () => raAct.open(e.enquiry_id) }, 'Reassign')
-          : null,
+          : gw && ra.id !== e.enquiry_id
+            ? h('button', { className: 'btn ghost small', disabled: true, title: !assignOn ? 'Reassigning is not switched on in Org Memory yet.' : 'The client must be identified first.' }, 'Reassign')
+            : null,
         replyOn && REPLY_STATUS_LABEL[e.reply_status] && rd.id !== e.enquiry_id ? h('span', { className: 'lab' }, REPLY_STATUS_LABEL[e.reply_status]) : null,
         replyOn && e.enquiry_id && e.client && rd.id !== e.enquiry_id
           ? h('button', { className: 'btn ghost small', onClick: () => rdAct.open(e.enquiry_id) }, 'Suggested reply')
@@ -904,8 +914,19 @@ function renderWorkbench(React, s) {
     header(ctx.today, h('span', { className: 'small muted' }, updated ? 'Updated ' + updated.replace(/^.*, /, '') + ' · every 30 s' : '')),
     gw
       ? h('div', { className: 'notice', key: 'access', role: 'note' },
-          h('strong', null, 'Org Memory access. '),
+          h('strong', null, emp && txt(emp.display_name) ? 'Signed in as ' + txt(emp.display_name) + '. ' : 'Signed in. '),
+          'Real company data. ' + (payload.access && payload.access.employee_scoping === true ? 'Each message is checked against your Org Memory permissions. ' : ''),
           txt(payload.access && payload.access.note) || 'Only communications Org Memory policy allows for your employee session are shown.')
+      : null,
+    // Demo mode has no sign-in: always say so, and say when the data is made up.
+    payload.mode === 'demo'
+      ? h('div', { className: 'notice', key: 'demo', role: 'note' },
+          h('strong', null, payload.demo && payload.demo.made_up ? 'Demo data. ' : 'Demo mode. '),
+          (payload.demo && payload.demo.made_up
+            ? 'Every client and message on this page is made up. '
+            : 'This is not your own client list: messages are not limited to one employee. ' + (txt(payload.demo && payload.demo.note) + ' ').trimStart()) +
+          'Nobody is signed in, and enquiries cannot be reassigned here. ',
+          s.onDemo ? h('button', { className: 'btn ghost small', onClick: () => s.onDemo(false) }, 'Back to my messages') : null)
       : null,
     ...['email', 'whatsapp'].map(ch => payload.channels && payload.channels[ch] && payload.channels[ch].ok === false
       ? h('div', { className: 'notice err', key: 'ch-' + ch, role: 'alert' }, h('strong', null, (CHANNEL_LABEL[ch] || ch) + ' is unavailable. '),
@@ -925,6 +946,81 @@ function renderWorkbench(React, s) {
   ])
 }
 
+// ------------------------------ data source --------------------------------
+// Client messages are shown only for an employee the Org Memory gateway has verified. On "This device" the page
+// asks the gateway through the Desktop's own signed-in Org Memory connection: Desktop attaches the sign-in, the
+// gateway identifies the employee and filters each message, and this page never sees a token or names an employee.
+// The local API has no sign-in, so its demo data is read only when the user asks for it.
+
+const refused = (status, error) => ({ ok: false, status, error })
+
+const onThisDevice = () => {
+  const active = host && typeof host.activeConnectionId === 'function' ? host.activeConnectionId() : null
+  return !active || active === 'local'
+}
+
+async function orgMemorySource() {
+  if (!onThisDevice()) return { direct: true }
+  if (!host || typeof host.connections !== 'function') return { error: 'This version of Hermes Desktop cannot use an Org Memory connection from this device.' }
+  const remotes = (await host.connections()).filter(c => c.kind !== 'local' && c.authMode === 'oauth')
+  const named = remotes.filter(c => txt(c.label).toLowerCase() === 'org memory')
+  const pick = remotes.length === 1 ? remotes[0] : named.length === 1 ? named[0] : null
+  if (pick) return { id: pick.id }
+  return { error: remotes.length ? 'More than one signed-in connection exists. Name the right one "Org Memory" in Settings → Gateway.' : 'No Org Memory connection is set up on this device. Add it in Settings → Gateway.' }
+}
+
+function failure(err) {
+  const msg = String((err && err.message) || err)
+  const code = Number((/(?:^|Error: )(\d{3}):/.exec(msg) || [])[1])
+  if (code === 401 || /not signed in/i.test(msg)) return refused(401, 'You are not signed in to Org Memory, or your session has ended. Sign in under Settings → Gateway.')
+  if (code === 403 && msg.includes('not_available_remotely')) return refused(403, 'You are signed in, but My Dashboard is not switched on for CA Practice in Org Memory yet. Ask your Org Memory administrator to switch it on.')
+  if (code === 403) return refused(403, 'Org Memory did not allow this account to use CA Practice. Check that you signed in with the right account, or ask your Org Memory administrator for the CA Practice profile.')
+  return refused(503, 'Org Memory could not be reached.')
+}
+
+// Always resolves. Anything but a verified employee's data comes back as a refusal, which clears the screen.
+async function readVerified(ctx) {
+  try {
+    const source = await orgMemorySource()
+    if (source.error) return refused(401, source.error)
+    const r = source.direct
+      ? await ctx.rest('/workbench')
+      : await window.hermesDesktop.api({ connectionId: source.id, profile: AGENT_PROFILE, method: 'GET', path: '/api/plugins/my-dashboard/workbench', timeoutMs: 35000 })
+    if (!r || r.ok === false) return refused(r && AUTH_STATUS.includes(r.status) ? r.status : 503, txt(r && r.error) || 'Org Memory sent no data.')
+    if (r.mode !== 'gateway' || !r.employee || !txt(r.employee.employee_id)) return refused(403, 'Org Memory did not confirm who is signed in.')
+    // From this device the only change is reassigning an enquiry, which Org Memory checks and records. Chat drafts and
+    // everything else belong to the Org Memory connection itself.
+    return source.direct ? r : Object.assign({}, r, { view_only: true, reply_drafts_available: false })
+  } catch (err) {
+    return failure(err)
+  }
+}
+
+// One enquiry: who has it, or (with a body) giving it to someone else. Same sign-in and route as the messages. Always resolves.
+async function enquiryCall(ctx, path, body) {
+  try {
+    const source = await orgMemorySource()
+    if (source.error) return refused(401, source.error)
+    const options = body ? { method: 'POST', body } : undefined
+    const r = source.direct
+      ? await ctx.rest(path, options)
+      : await window.hermesDesktop.api(Object.assign({ connectionId: source.id, profile: AGENT_PROFILE, method: 'GET', path: '/api/plugins/my-dashboard' + path, timeoutMs: 35000 }, options))
+    return r || refused(503, 'Org Memory sent no answer.')
+  } catch (err) {
+    const problem = failure(err)
+    if (String((err && err.message) || err).includes('not_available_remotely')) return refused(403, 'Reassigning is not switched on in Org Memory yet. Nothing was changed.')
+    if (problem.status === 503 && body && body.confirmed) return refused(503, 'Org Memory did not answer. Press Refresh to see who has the enquiry before trying again.')
+    return problem
+  }
+}
+
+// The local API is unfiltered, so only data it declares made up is ever shown from it.
+async function readDemo(ctx) {
+  const r = await ctx.rest('/workbench')
+  if (r && r.ok !== false && !(r.mode === 'demo' && r.demo && r.demo.made_up === true)) return refused(403, 'The local API did not confirm that its data is made up. Start the current demo (deploy/gmail-memory-api/demo/ca_demo.py).')
+  return r
+}
+
 // ------------------------------ page ----------------------------------------
 
 function makePage(ctx) {
@@ -941,10 +1037,16 @@ function makePage(ctx) {
     const [reply, setReply] = React.useState({})
     const [restore, setRestore] = React.useState({})
 
+    const [demo, setDemo] = React.useState(false)
+    const demoRef = React.useRef(false)
+    const turn = React.useRef(0)
+
     const load = React.useCallback(async () => {
+      const mine = ++turn.current
       setLoading(true)
       try {
-        const result = await ctx.rest('/workbench')
+        const result = demoRef.current ? await readDemo(ctx) : await readVerified(ctx)
+        if (mine !== turn.current) return
         if (result && result.ok !== false) {
           setPayload(result)
           setError('')
@@ -960,13 +1062,21 @@ function makePage(ctx) {
           setError(String((result && result.error) || 'Empty response'))
         }
       } catch (err) {
+        if (mine !== turn.current) return
         const msg = String((err && err.message) || err)
         setPayload(prev => (prev && prev.ok !== false ? prev : { ok: false, error: msg }))
         setError(msg)
       } finally {
-        setLoading(false)
+        if (mine === turn.current) setLoading(false)
       }
     }, [])
+
+    // Demo data is a separate, explicit view: nothing carries over between it and an employee's messages.
+    const onDemo = React.useCallback(on => {
+      demoRef.current = on
+      setDemo(on); setPayload(null); setError(''); setNotice(''); setFilters(EMPTY_FILTERS); setExpanded({}); setReassign({}); setReply({}); setRestore({})
+      load()
+    }, [load])
 
     React.useEffect(() => {
       load()
@@ -991,7 +1101,7 @@ function makePage(ctx) {
       close: () => setReassign({}),
       open: async id => {
         setReassign({ id, loading: true })
-        const r = await raCall('/enquiries/' + encodeURIComponent(id) + '/assignment')
+        const r = await enquiryCall(ctx, '/enquiries/' + encodeURIComponent(id) + '/assignment')
         setReassign(prev => (prev.id !== id ? prev : r.ok === false
           ? { id, error: r.error || 'Assignment details could not be loaded.' }
           : { id, data: r }))
@@ -999,7 +1109,7 @@ function makePage(ctx) {
       preview: async () => {
         const cur = reassignRef.current
         raSet({ busy: true, error: '' })
-        const r = await raCall('/enquiries/' + encodeURIComponent(cur.id) + '/reassign',
+        const r = await enquiryCall(ctx, '/enquiries/' + encodeURIComponent(cur.id) + '/reassign',
           { new_employee_id: cur.choice, reason: txt(cur.reason), confirmed: false })
         raSet(r.ok === false ? { busy: false, error: r.error || 'The change could not be checked.' } : { busy: false, preview: r.preview })
       },
@@ -1007,7 +1117,7 @@ function makePage(ctx) {
         const cur = reassignRef.current
         if (!cur.preview) return
         raSet({ busy: true, error: '' })
-        const r = await raCall('/enquiries/' + encodeURIComponent(cur.id) + '/reassign', {
+        const r = await enquiryCall(ctx, '/enquiries/' + encodeURIComponent(cur.id) + '/reassign', {
           new_employee_id: cur.choice, reason: txt(cur.reason), confirmed: true,
           expected_current_employee_id: cur.preview.expected_current_employee_id
         })
@@ -1016,7 +1126,7 @@ function makePage(ctx) {
           return
         }
         setReassign({})
-        setNotice('Enquiry #' + cur.id + ' reassigned to ' + txt(cur.preview.new && cur.preview.new.label) + '.')
+        setNotice('Enquiry reassigned to ' + (cur.preview.new ? txt(cur.preview.new.name) || txt(cur.preview.new.label) : '') + '. It is no longer in your queue.')
         load()
       }
     }), [load])
@@ -1034,7 +1144,7 @@ function makePage(ctx) {
         const r = await raCall('/excluded/' + encodeURIComponent(id) + '/restore', { confirmed: true })
         if (r.ok === false) { setRestore({ id, error: r.error || 'Nothing was changed.' }); return }
         setRestore({})
-        setNotice('The email was moved to the queue (enquiry #' + r.enquiry_id + ').')
+        setNotice('The email was moved to the queue.')
         load()
       }
     }), [load])
@@ -1104,7 +1214,7 @@ function makePage(ctx) {
       'div',
       { style: { height: '100%', overflow: 'auto' } },
       React.createElement('style', null, CSS),
-      renderWorkbench(React, { payload, error, loading, filters, setFilters, onRefresh: load, onReview, notice, lastLoaded, expanded, onToggle, reassign, reassignActions, reply, replyActions, restore, restoreActions })
+      renderWorkbench(React, { payload, error, loading, filters, setFilters, onRefresh: load, onReview, notice, lastLoaded, expanded, onToggle, reassign, reassignActions, reply, replyActions, restore, restoreActions, demo, onDemo: onThisDevice() ? onDemo : null })
     )
   }
 }

@@ -110,6 +110,8 @@ const CSS = `
 .ecd-cal .top{display:flex;align-items:center;gap:8px}
 .ecd-cal .top b{font-size:13px}
 .ecd-cal ul{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow-y:auto}
+.ecd-cal .day{margin-top:10px;font-size:12px;font-weight:600;color:var(--dim)}
+.ecd-cal .day+ul{max-height:170px}
 .ecd-cal li{display:grid;grid-template-columns:118px 1fr auto;gap:12px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
 .ecd-cal li:first-child{border-top:0}
 .ecd-cal .t{font-variant-numeric:tabular-nums;color:var(--dim);font-size:12.5px;white-space:nowrap}
@@ -473,7 +475,7 @@ function Customer({ ctx, api, ckey }) {
 }
 
 // ---------------------------------------------------------------- calendar ----
-// Behind the company gateway: today's events of the signed-in person's own Google Calendar, with a state that says
+// Behind the company gateway: today's and tomorrow's events of the signed-in person's own Google Calendar, with a state that says
 // what to show (connected, not_connected, reconnect, unavailable, not_set_up). On a personal Hermes: read by the backend
 // through Hermes' native Google Calendar connector, no state. Times come from the calendar; nothing here is written by Hermes.
 const CAL_POLL_MS = 5 * 60 * 1000
@@ -481,7 +483,7 @@ const CAL_POLL_MS = 5 * 60 * 1000
 const CAL_WAIT_MS = 5 * 1000
 const CAL_WAIT_FOR_MS = 5 * 60 * 1000
 const CAL_NOTES = {
-  not_connected: 'See today\'s meetings here. Hermes can only view your calendar, and only you see it.',
+  not_connected: 'See today\'s and tomorrow\'s meetings here. Hermes can only view your calendar, and only you see it.',
   reconnect: 'Google no longer allows access to your calendar. Please connect it again.',
   unavailable: 'Could not read your calendar just now. Press Refresh to try again.',
   not_set_up: 'Google Calendar is not set up for your company yet.',
@@ -537,7 +539,7 @@ const CAL_CHAT_RULES = 'You are answering inside the Founders view calendar card
 
 // Behind the gateway the agent has no access to the person's calendar, so it answers from the events on the card only.
 const CAL_CHAT_RULES_OWN = 'You are answering inside the Founders view calendar card. Plain, short sentences, no markdown. ' +
-  'The events below are the person\'s own calendar for today and are all you know about it: do not call any calendar tool. ' +
+  'The events below are the person\'s own calendar for the days listed and are all you know about it: do not call any calendar tool. ' +
   'Never create, change, delete or reply to calendar events and never send any message from here; if asked, say that ' +
   'this card is read-only. Do not invent attendees, times or facts.'
 
@@ -546,7 +548,7 @@ function calendarContext(events) {
     location: e.location, invited: e.with, moreInvited: Math.max(0, e.attendees - (e.with || []).length) }))
 }
 
-function CalendarChat({ events, rules, seed, onSeedUsed }) {
+function CalendarChat({ events, tomorrow, rules, seed, onSeedUsed }) {
   const [msgs, setMsgs] = useState([])
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
@@ -562,24 +564,27 @@ function CalendarChat({ events, rules, seed, onSeedUsed }) {
     const first = !sid.current
     const prompt = first
       ? `${rules}\n\nToday is ${new Date().toDateString()}. Today's calendar (JSON):\n` +
-        `${JSON.stringify(calendarContext(events))}\n\nQuestion: ${question}`
+        `${JSON.stringify(calendarContext(events))}\n\n` +
+        (tomorrow ? `Tomorrow's calendar, ${tomorrow.date} (JSON):\n${JSON.stringify(calendarContext(tomorrow.events))}\n\n` : '') +
+        `Question: ${question}`
       : question
     const session = sid.current ? Promise.resolve(sid.current) : openHiddenSession('Founders view calendar')
     session
       .then((id) => { sid.current = id; return askInSession(id, prompt, update) })
       .catch((e) => update(`Hermes could not answer: ${errText(e)}`))
       .finally(() => setBusy(false))
-  }, [busy, events, rules])
+  }, [busy, events, tomorrow, rules])
   useEffect(() => { if (seed) { send(seed); onSeedUsed() } }, [seed, send, onSeedUsed])
   const reset = () => { sid.current = null; setMsgs([]) }
-  const examples = ['What should I prepare for my next meeting?', 'Do any of today\'s meetings involve a customer who needs attention?', 'When am I free today?']
+  const examples = ['What should I prepare for my next meeting?', 'Do any of today\'s meetings involve a customer who needs attention?', tomorrow ? 'What do I have tomorrow?' : 'When am I free today?']
+  const ask = tomorrow ? 'Ask Hermes about today or tomorrow' : 'Ask Hermes about today\'s calendar'
   return h('div', { className: 'ecd-chat' },
     msgs.length > 0 && h('div', { className: 'msgs', ref: box, 'aria-live': 'polite' },
       msgs.map((m, i) => h('div', { key: i, className: `m ${m.who}` },
         m.text || (m.who === 'bot' ? h('span', { className: 'ecd-dots' }, 'Hermes is thinking') : '')))),
     msgs.length === 0 && h('div', { className: 'hint' }, examples.map((x) => h('button', { key: x, onClick: () => send(x) }, x))),
     h('form', { className: 'ecd-ask', style: { marginTop: 0 }, onSubmit: (e) => { e.preventDefault(); send(q) } },
-      h('input', { value: q, placeholder: 'Ask Hermes about today\'s calendar', 'aria-label': 'Ask Hermes about today\'s calendar',
+      h('input', { value: q, placeholder: ask, 'aria-label': ask,
         onChange: (e) => setQ(e.target.value) }),
       h('button', { className: 'ecd-btn', type: 'submit', disabled: busy || !q.trim() }, 'Ask'),
       msgs.length > 0 && h('button', { className: 'ecd-btn', type: 'button', disabled: busy, onClick: reset }, 'New chat')))
@@ -625,6 +630,8 @@ function Schedule({ ctx, api, tick }) {
   const clearSeed = useCallback(() => setSeed(null), [])
 
   const events = (data && data.events) || []
+  const tomorrow = (data && data.tomorrow) || null // only behind the gateway
+  const title = tomorrow ? 'Your calendar' : "Today's calendar"
   const rows = events.map((e) => ({ e, t: calTiming(e, now) }))
   const next = rows.find((r) => !r.e.allDay && !r.t.past && !r.t.live)
   const left = rows.filter((r) => !r.t.past).length
@@ -634,9 +641,23 @@ function Schedule({ ctx, api, tick }) {
       : next ? `${plural(left, 'event')} left · next ${hhmm(next.e.start)} ${next.e.title}`
         : left ? `${plural(left, 'event')} left` : `${plural(events.length, 'event')} today, all done`
 
-  return h('section', { className: 'ecd-cal', 'aria-label': "Today's calendar" },
+  const row = ({ e, t }, when) => h('li', { key: e.id, 'data-past': t.past },
+    h('span', { className: 't' }, t.label),
+    h('span', { className: 'ti', title: e.location || e.title },
+      t.live && h('span', { className: 'tag now' }, 'Now'),
+      next && next.e === e && h('span', { className: 'tag' }, 'Next'),
+      e.title,
+      (e.with && e.with.length > 0) && h('span', { className: 'w', title: e.with.join(', ') },
+        `with ${e.with.slice(0, 2).map(personName).join(', ')}${e.attendees > 2 ? ` +${e.attendees - 2}` : ''}`)),
+    h('span', { className: 'go' },
+      e.meetLink && !t.past && h('button', { className: 'ecd-link', onClick: () => openLink(e.meetLink) }, 'Join'),
+      h('button', { className: 'ecd-link', onClick: () => setSeed(`Prepare me for "${e.title}" ${when} ${t.label}: who is attending, ` +
+        'what we know about them, and what I should have ready.') }, 'Ask'),
+      e.openLink && h('button', { className: 'ecd-link', onClick: () => openLink(e.openLink) }, 'Open')))
+
+  return h('section', { className: 'ecd-cal', 'aria-label': title },
     h('div', { className: 'top' },
-      h('b', null, "Today's calendar"),
+      h('b', null, title),
       h('span', { className: 'ecd-upd', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 } }, summary),
       h('span', { className: 'ecd-grow' }),
       !min && state === 'connected' && data.connectUrl && h('button', { className: 'ecd-link', title: data.account, onClick: () => openLink(data.connectUrl) }, 'Manage'),
@@ -646,20 +667,13 @@ function Schedule({ ctx, api, tick }) {
     !min && !data && !err && h('div', { className: 'ecd-note ecd-dots' }, 'Reading your calendar'),
     !min && CAL_NOTES[state] && h('div', { className: 'ecd-note' }, waiting ? 'Finish connecting in your browser. This card updates by itself.' : CAL_NOTES[state]),
     !min && CAL_NOTES[state] && data.connectUrl && h('button', { className: 'ecd-btn', style: { marginTop: 8 }, onClick: connect }, waiting ? 'Open the browser page again' : 'Connect Google Calendar'),
-    !min && rows.length > 0 && h('ul', null, rows.map(({ e, t }) => h('li', { key: e.id, 'data-past': t.past },
-      h('span', { className: 't' }, t.label),
-      h('span', { className: 'ti', title: e.location || e.title },
-        t.live && h('span', { className: 'tag now' }, 'Now'),
-        next && next.e.id === e.id && h('span', { className: 'tag' }, 'Next'),
-        e.title,
-        (e.with && e.with.length > 0) && h('span', { className: 'w', title: e.with.join(', ') },
-          `with ${e.with.slice(0, 2).map(personName).join(', ')}${e.attendees > 2 ? ` +${e.attendees - 2}` : ''}`)),
-      h('span', { className: 'go' },
-        e.meetLink && !t.past && h('button', { className: 'ecd-link', onClick: () => openLink(e.meetLink) }, 'Join'),
-        h('button', { className: 'ecd-link', onClick: () => setSeed(`Prepare me for "${e.title}" at ${t.label}: who is attending, ` +
-          'what we know about them, and what I should have ready.') }, 'Ask'),
-        e.openLink && h('button', { className: 'ecd-link', onClick: () => openLink(e.openLink) }, 'Open'))))),
-    !min && data && !CAL_NOTES[state] && h(CalendarChat, { events, rules: state ? CAL_CHAT_RULES_OWN : CAL_CHAT_RULES, seed, onSeedUsed: clearSeed }))
+    !min && tomorrow && h('div', { className: 'day' }, 'Today'),
+    !min && tomorrow && rows.length === 0 && h('div', { className: 'ecd-note' }, 'Nothing on your calendar today.'),
+    !min && rows.length > 0 && h('ul', null, rows.map((r) => row(r, 'at'))),
+    !min && tomorrow && h('div', { className: 'day' }, 'Tomorrow'),
+    !min && tomorrow && (tomorrow.events.length === 0 ? h('div', { className: 'ecd-note' }, 'Nothing on your calendar tomorrow.')
+      : h('ul', null, tomorrow.events.map((e) => row({ e, t: calTiming(e, now) }, 'tomorrow at')))),
+    !min && data && !CAL_NOTES[state] && h(CalendarChat, { events, tomorrow, rules: state ? CAL_CHAT_RULES_OWN : CAL_CHAT_RULES, seed, onSeedUsed: clearSeed }))
 }
 
 // ---------------------------------------------------------------- page --------
