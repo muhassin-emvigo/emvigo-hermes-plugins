@@ -61,6 +61,7 @@ const CSS = `
 .swb-chat div{padding:8px 12px;border-radius:10px;white-space:pre-line;max-width:85%;background:var(--soft);align-self:flex-start;overflow-wrap:anywhere}
 .swb-chat div.you{align-self:flex-end;background:color-mix(in srgb,var(--info) 14%,transparent)}
 .swb-tag{font-size:12px;font-weight:600;color:var(--warn);white-space:nowrap} .swb-mail{padding:10px 0;border-top:1px solid var(--line)} .swb-mail,.swb-row,.swb-card h2{overflow-wrap:anywhere}
+.swb textarea{width:100%;box-sizing:border-box;font:inherit;color:inherit;border:1px solid var(--line);background:transparent;border-radius:8px;padding:10px 12px;resize:vertical;margin:8px 0}
 .swb-ask{display:flex;gap:8px} .swb-ask input{flex:1}
 @media (max-width:900px){.swb{padding:16px}.swb-split{grid-template-columns:minmax(0,1fr)}}
 `
@@ -281,6 +282,44 @@ function Deals({ api, data, leads, sel, onPick }) {
       h('div', { className: 'swb-card' }, h(Customer, { api, id: sel }))))
 }
 
+const DRAFT = 'Write one email reply to the newest email from them, for the person to check, copy and send. Output only the email text itself, from the greeting to the ' +
+  'sign-off, with no introduction and no name you were not given. Promise nothing the facts do not say. Then write a line with only NOTES: and under it, in one to ' +
+  'three short sentences, what the person must check before sending. Leave the notes out if there is nothing to check.'
+// Hermes writes the email, then a NOTES: line, then what to check. They are kept apart so the notes are never copied to a customer.
+function splitDraft(text) {
+  const at = /^[ \t*]*NOTES:[ \t*]*/im.exec(text)
+  return at ? { mail: text.slice(0, at.index).trim(), notes: text.slice(at.index + at[0].length).trim() } : { mail: text.trim(), notes: '' }
+}
+
+function DraftReply({ facts }) {
+  const [draft, setDraft] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState(null)
+  const live = useRef(true)
+  useEffect(() => { live.current = true; return () => { live.current = false } }, [])
+  const write = async () => {
+    setBusy(true); setNote(null)
+    try {
+      const text = await ask(await openSession(), `${RULES}\n\n${DRAFT}\n\nFacts (JSON):\n${JSON.stringify(await facts())}`, () => {})
+      if (live.current) setDraft(splitDraft(text))
+    } catch (e) { if (live.current) setNote({ err: `Hermes could not write a draft: ${errText(e)}` }) }
+    if (live.current) setBusy(false)
+  }
+  const copy = async () => {
+    try {
+      await (typeof SDK.writeClipboardText === 'function' ? SDK.writeClipboardText(draft.mail) : navigator.clipboard.writeText(draft.mail))
+      setNote({ ok: 'Copied. Paste it into your email and send it from there.' })
+    } catch (_) { setNote({ err: 'Could not copy. Select the text and copy it yourself.' }) }
+  }
+  return h('div', { style: { marginBottom: 12 } },
+    h('button', { className: 'swb-btn', disabled: busy, onClick: write }, busy ? 'Hermes is writing…' : draft ? 'Write a new draft' : 'Draft a reply'),
+    draft && h('div', null,
+      h('textarea', { value: draft.mail, rows: Math.min(16, Math.max(6, draft.mail.split('\n').length + 2)), 'aria-label': 'Draft reply', disabled: busy, onChange: (e) => { setDraft({ ...draft, mail: e.target.value }); setNote(null) } }),
+      h('button', { className: 'swb-btn', disabled: busy || !draft.mail.trim(), onClick: copy }, 'Copy draft'),
+      draft.notes && h('p', { className: 'swb-said' }, h('b', null, 'Check before sending: '), draft.notes)),
+    note && h('p', { className: note.err ? 'swb-err' : 'swb-dim', role: 'status' }, note.err || note.ok))
+}
+
 // The newest email of everyone on the person's lists who has written by email. Read through the same limited route as a customer's history.
 async function readInbox(api, rows) {
   const people = [...new Map(rows.filter((r) => r.channels.includes('email')).map((r) => [r.key, r])).values()]
@@ -329,8 +368,8 @@ function Inbox({ api, data, leads, onPick }) {
         h('h2', { style: { fontSize: 18, marginBottom: 2 } }, open.row.name),
         h('div', { className: 'swb-dim' }, [open.row.inCrm ? 'In Zoho' : 'Not yet in Zoho', open.row.owner && `looked after by ${open.row.owner}`].filter(Boolean).join(' · '), '  ',
           h('button', { className: 'swb-link', onClick: () => onPick(sel) }, 'Open customer')),
-        h('div', { className: 'swb-sec' }, h(AskBox, { facts: mailFacts, placeholder: 'Ask about these emails', ideas: ['Draft a reply', 'Summarise these emails'] }),
-          h('p', { className: 'swb-small' }, 'Drafts are for you to copy. Nothing is sent from here.')),
+        h('div', { className: 'swb-sec' }, h(DraftReply, { facts: mailFacts }), h(AskBox, { facts: mailFacts, placeholder: 'Ask about these emails', ideas: ['Summarise these emails'] }),
+          h('p', { className: 'swb-small' }, 'Nothing is sent from here.')),
         open.mails.map((m, i) => h('div', { key: i, className: 'swb-mail' },
           h('b', null, m.subject || 'No subject'),
           h('div', { className: 'swb-small' }, `${m.direction === 'in' ? m.who || 'They' : 'We'} wrote, ${when(m.at)}`),
