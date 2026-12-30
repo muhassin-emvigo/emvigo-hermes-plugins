@@ -19,7 +19,7 @@ const CSS = `
   --line:var(--ui-stroke-secondary,color-mix(in srgb,currentColor 14%,transparent));--soft:color-mix(in srgb,currentColor 5%,transparent);
   height:100%;overflow-y:auto;font-size:13.5px;line-height:1.5;padding:20px 28px 40px}
 .swb *{box-sizing:border-box}
-.swb button,.swb input{font:inherit;color:inherit}
+.swb button,.swb input,.swb select{font:inherit;color:inherit}
 .swb :focus-visible{outline:2px solid var(--info);outline-offset:1px}
 .swb-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .swb h1{font-size:21px;font-weight:650;margin:0}
@@ -45,6 +45,9 @@ const CSS = `
 .swb-day{font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 2px}
 .swb-split{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:18px;align-items:start}
 .swb-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.swb select{border:1px solid var(--line);background:var(--ui-bg-primary,Canvas);border-radius:8px;padding:5px 8px;max-width:230px}
+.swb-filters label{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12.5px}
+.swb-filters select{color:var(--ui-text-primary,CanvasText)}
 .swb input{border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 10px;min-width:0}
 .swb table{width:100%;border-collapse:collapse} .swb th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 8px 4px 0}
 .swb td{padding:6px 8px 6px 0;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
@@ -57,11 +60,10 @@ const CSS = `
 `
 
 // Panels that wait for something outside this page. They say what is missing instead of showing made-up data.
-const TABS = [['today', 'Today'], ['inbox', 'Inbox'], ['deals', 'Leads and Deals'], ['upwork', 'Upwork'], ['calls', 'Call List'], ['ask', 'Ask the Agent']]
+const TABS = [['today', 'Today'], ['inbox', 'Inbox'], ['deals', 'Leads and Deals'], ['upwork', 'Upwork'], ['ask', 'Ask the Agent']]
 const NOT_YET = {
   inbox: ['Inbox is not connected yet', 'It will show the shared Sales, Info and Upwork mailboxes once this app is given access to them.'],
   upwork: ['Upwork is not connected yet', 'It will show jobs worth bidding on. A person will always approve a bid before it is sent.'],
-  calls: ['The call list is not ready yet', 'It will show who to call today and why, once the ranking rules are agreed.'],
 }
 const LANES = [['now', 'Needs you today'], ['week', 'This week'], ['watch', 'Keep an eye on']]
 const SOURCE = { crm: 'Zoho', whatsapp: 'WhatsApp', email: 'Email', gmail: 'Email' }
@@ -221,26 +223,55 @@ function Customer({ api, id }) {
         i.kind === 'message' && i.text && h('div', { className: 'swb-small swb-said' }, i.text))))))))
 }
 
+// Each filter: name, label, and the [value, text] pairs a row matches. A filter shows only when the list has two or more values to choose from.
+const FILTERS = [
+  ['zoho', 'Zoho', (r) => [r.inCrm ? ['in', 'In Zoho'] : ['out', 'Not in Zoho']]],
+  ['why', 'Reason', (r) => r.signals.map((s) => [s.type, s.label])],
+  ['via', 'Contact by', (r) => (r.channels.length ? r.channels.map((c) => [SOURCE[c] || c, SOURCE[c] || c]) : [['none', 'No messages']])],
+  ['deals', 'Open deals', (r) => [r.openDeals > 0 ? ['yes', 'With open deals'] : ['no', 'No open deals']]],
+  ['owner', 'Looked after by', (r) => [r.owner ? [r.owner, r.owner] : ['', 'Nobody yet']]],
+]
+const matches = (r, picked, skip) => FILTERS.every(([id, , of]) => id === skip || picked[id] === undefined || of(r).some(([v]) => v === picked[id]))
+
+function Filters({ rows, picked, onPick }) {
+  const shown = FILTERS.map(([id, label, of]) => {
+    const options = new Map()
+    // Counts follow the other filters, so an option never promises customers that are not there.
+    for (const r of rows) for (const [v, text] of new Map(of(r))) { const o = options.get(v) || { text, n: 0 }; if (matches(r, picked, id)) o.n += 1; options.set(v, o) }
+    return { id, label, options: [...options].sort((a, b) => a[1].text.localeCompare(b[1].text)) }
+  }).filter((f) => f.options.length > 1 || picked[f.id] !== undefined)
+  const on = Object.keys(picked).length > 0
+  if (!shown.length) return null
+  return h('div', { className: 'swb-bar swb-filters' },
+    shown.map((f) => h('label', { key: f.id }, f.label,
+      h('select', { value: picked[f.id] === undefined ? 'all' : `=${picked[f.id]}`, onChange: (e) => { const next = { ...picked }; if (e.target.value === 'all') delete next[f.id]; else next[f.id] = e.target.value.slice(1); onPick(next) } },
+        h('option', { value: 'all' }, 'All'), f.options.map(([v, o]) => h('option', { key: v, value: `=${v}` }, `${o.text} (${o.n})`))))),
+    on && h('button', { className: 'swb-link', onClick: () => onPick({}) }, 'Clear filters'))
+}
+
 function Deals({ api, data, leads, sel, onPick }) {
   const [kind, setKind] = useState('customers')
   const [q, setQ] = useState('')
   const [hits, setHits] = useState(null)
+  const [picked, setPicked] = useState({})
   useEffect(() => {
     if (q.trim().length < 2) { setHits(null); return undefined }
     let live = true
     const t = setTimeout(() => api(`/search?q=${encodeURIComponent(q.trim())}`).then((r) => { if (live) setHits(r.results) }).catch(() => { if (live) setHits([]) }), 250)
     return () => { live = false; clearTimeout(t) }
   }, [q, api])
-  const rows = kind === 'customers' ? data.queue : leads.prospects
+  const every = kind === 'customers' ? data.queue : leads.prospects
+  const rows = every.filter((r) => matches(r, picked))
   return h('div', null,
     h('div', { className: 'swb-bar' },
-      [['customers', 'Customers and deals'], ['leads', 'New leads']].map(([k, label]) => h('button', { key: k, className: 'swb-btn', 'aria-pressed': kind === k, style: kind === k ? { fontWeight: 600, borderColor: 'var(--info)' } : null, onClick: () => setKind(k) }, label)),
+      [['customers', 'Customers and deals'], ['leads', 'New leads']].map(([k, label]) => h('button', { key: k, className: 'swb-btn', 'aria-pressed': kind === k, style: kind === k ? { fontWeight: 600, borderColor: 'var(--info)' } : null, onClick: () => { setKind(k); setPicked({}) } }, label)),
       h('input', { type: 'search', value: q, placeholder: 'Find a customer', 'aria-label': 'Find a customer', onChange: (e) => setQ(e.target.value) }),
       h('span', { className: 'swb-small' }, plural(data.glance.pipeline.deals, 'open deal'), data.viewer.amounts && data.glance.pipeline.label ? ` · ${data.glance.pipeline.label}` : '')),
+    !hits && h(Filters, { rows: every, picked, onPick: setPicked }),
     h('div', { className: 'swb-split' },
       h('div', { className: 'swb-card' }, hits
         ? hits.length ? h(Rows, { rows: hits, sel, onPick }) : h('p', { className: 'swb-dim' }, 'No match among the customers you can see.')
-        : rows.length === 0 ? h('p', { className: 'swb-dim' }, kind === 'leads' ? 'No new leads right now.' : 'No customers need attention right now. Use the search box to find one.')
+        : rows.length === 0 ? h('p', { className: 'swb-dim' }, every.length ? 'No customers match these filters.' : kind === 'leads' ? 'No new leads right now.' : 'No customers need attention right now. Use the search box to find one.')
           : LANES.map(([id, label]) => { const some = rows.filter((r) => r.lane === id); return some.length > 0 && h('div', { key: `${kind}-${id}`, style: { marginBottom: 14 } }, h('h2', null, `${label} (${some.length})`), h(Rows, { rows: some, sel, onPick })) })),
       h('div', { className: 'swb-card' }, h(Customer, { api, id: sel }))))
 }
