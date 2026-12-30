@@ -24,7 +24,7 @@ const CSS = `
   --dim:var(--ui-text-secondary,color-mix(in srgb,currentColor 65%,transparent));
   --faint:var(--ui-text-quaternary,color-mix(in srgb,currentColor 45%,transparent));
   --soft:color-mix(in srgb,currentColor 5%,transparent);
-  height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden;font-size:13.5px;line-height:1.5}
+  height:100%;display:flex;flex-direction:column;min-height:0;overflow-y:auto;font-size:13.5px;line-height:1.5}
 .ecd *{box-sizing:border-box}
 .ecd button,.ecd input,.ecd select,.ecd textarea{font:inherit;color:inherit}
 .ecd-head{display:flex;align-items:baseline;gap:12px;padding:20px 28px 0;flex-wrap:wrap}
@@ -58,7 +58,7 @@ const CSS = `
   background:var(--ui-bg-elevated,Canvas);box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:340px;overflow:auto}
 .ecd-results button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;cursor:pointer}
 .ecd-results button:hover{background:var(--soft)}
-.ecd-split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(290px,380px) 1fr;border-top:1px solid var(--line)}
+.ecd-split{flex:1 0 460px;min-height:0;display:grid;grid-template-columns:minmax(290px,380px) 1fr;border-top:1px solid var(--line)}
 .ecd-list{border-right:1px solid var(--line);overflow-y:auto;min-height:0;padding-bottom:24px}
 .ecd-lane-h{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;
   padding:14px 16px 6px;cursor:pointer;color:var(--dim)}
@@ -130,7 +130,7 @@ const CSS = `
 .ecd-chat .hint{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .ecd-chat .hint button{border:1px solid var(--line);background:none;border-radius:999px;padding:2px 10px;cursor:pointer;color:var(--dim);font-size:12px}
 .ecd-chat .hint button:hover{border-color:var(--dim)}
-@media (max-width:900px){.ecd-split{grid-template-columns:1fr}.ecd-list{max-height:45vh;border-right:0;border-bottom:1px solid var(--line)}}
+@media (max-width:900px){.ecd-split{flex-basis:90vh;grid-template-columns:1fr}.ecd-list{max-height:45vh;border-right:0;border-bottom:1px solid var(--line)}}
 `
 
 const tone = (t) => `var(--${t || 'muted'})`
