@@ -26,7 +26,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 const EMPTY_FILTERS = {
   q: '', client: '', service: '', priority: '', status: '',
-  due: '', from: '', to: '', employee: '', docs: false, channel: '', work: ''
+  due: '', from: '', to: '', docs: false, channel: '', work: ''
 }
 const CHANNEL_LABEL = { email: 'Gmail', whatsapp: 'WhatsApp' }
 // Display names for the categories already stored on each message.
@@ -46,61 +46,64 @@ const CSS = `
   font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.45}
 .ca-wb *{box-sizing:border-box}
 .ca-wb .wrap{max-width:1320px;margin:0 auto}
-.ca-wb h1{font-size:24px;font-weight:700;margin:4px 0 2px;color:#14233c}
+.ca-wb h1{font-size:28px;line-height:1.2;font-weight:700;margin:0 0 4px;color:#14233c}
 .ca-wb h2{font-size:16px;font-weight:700;margin:0;color:#14233c}
 .ca-wb p{margin:0}
 .ca-wb .muted{color:#5b6b82}
 .ca-wb .small{font-size:12px}
-.ca-wb .eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0f766e}
 .ca-wb button{font:inherit;cursor:pointer}
-.ca-wb .btn{padding:8px 14px;border:1px solid #1f3a64;border-radius:6px;background:#1f3a64;color:#fff;font-weight:600}
+.ca-wb .btn{padding:9px 16px;border:1px solid #1f3a64;border-radius:8px;background:#1f3a64;color:#fff;font-weight:600}
 .ca-wb .btn:hover{background:#162b4b}
 .ca-wb .btn.ghost{background:#fff;color:#1f3a64;border-color:#c9d3e0}
 .ca-wb .btn.ghost:hover{background:#eef3f8}
-.ca-wb .btn.small{padding:5px 10px;font-size:12px}
-.ca-wb .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}
+.ca-wb .btn.view{display:inline-flex;align-items:center;gap:8px;background:#e8eef7;color:#1f3a64;border-color:#d5e0ef}
+.ca-wb .btn.view:hover{background:#d9e4f2}
+.ca-wb .btn.small{padding:7px 14px;font-size:13px}
+.ca-wb button:focus-visible,.ca-wb select:focus-visible,.ca-wb input:focus-visible,.ca-wb textarea:focus-visible,.ca-wb summary:focus-visible{outline:2px solid #0f766e;outline-offset:2px}
+.ca-wb .btn:disabled,.ca-wb .btn.ghost:disabled{background:#f2f4f7;color:#98a2b3;border-color:#e4e7ec;cursor:not-allowed}
+.ca-wb .head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
 .ca-wb .head>:first-child{flex:1 1 auto;min-width:0}
-.ca-wb .head-right{text-align:right;flex:0 0 auto;margin-left:auto}
+.ca-wb .head-right{display:flex;align-items:center;gap:16px;text-align:right;flex:0 0 auto;margin-left:auto}
 .ca-wb .notice{border:1px solid #f1d29a;background:#fffaf0;color:#7a4b00;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px}
 .ca-wb .notice.err{border-color:#f3b8b3;background:#fff4f3;color:#9b1c13}
-.ca-wb .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px;align-items:stretch}
-.ca-wb .kpi{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;height:100%;background:#fff;border:1px solid #dde4ee;border-radius:8px;padding:14px;text-align:left;color:inherit;border-top:3px solid #1f3a64}
+.ca-wb .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:20px;align-items:stretch}
+.ca-wb .kpi{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;height:100%;background:#fff;border:1px solid #dde4ee;border-radius:10px;padding:14px 18px;text-align:left;color:inherit}
 .ca-wb .kpi:hover{border-color:#9fb1c9}
-.ca-wb .kpi.active{outline:2px solid #0f766e;outline-offset:1px}
-.ca-wb .kpi.red{border-top-color:#c0362c}.ca-wb .kpi.amber{border-top-color:#c27c0e}.ca-wb .kpi.teal{border-top-color:#0f766e}
-.ca-wb .kpi-label{font-size:12px;font-weight:600;color:#43536b;line-height:1.35;min-height:2.7em}
-.ca-wb .kpi-value{font-size:26px;font-weight:700;margin:4px 0 2px;color:#14233c}
-.ca-wb .kpi-note{font-size:11px;color:#5b6b82}
-.ca-wb .filters{background:#fff;border:1px solid #dde4ee;border-radius:8px;padding:12px 14px;margin-bottom:14px}
-.ca-wb .frow{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 12px;align-items:end}
+.ca-wb .kpi.active{background:#e8eef7;border-color:#1f3a64}
+.ca-wb .kpi.red .kpi-value{color:#b42318}.ca-wb .kpi.teal .kpi-value{color:#0f766e}.ca-wb .kpi .kpi-value.zero{color:#5b6b82}
+.ca-wb .kpi-label{font-size:14px;font-weight:600;color:#34445c;line-height:1.35}
+.ca-wb .kpi-value{font-size:28px;line-height:1.2;font-weight:700;color:#14233c}
+.ca-wb .filters{margin-bottom:20px}
+.ca-wb .frow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ca-wb .frow+.frow{margin-top:10px}
 .ca-wb .field{display:flex;flex-direction:column;gap:3px;min-width:0}
-.ca-wb .field.search{grid-column:span 2}
+.ca-wb .frow .field{flex:1 1 150px}
+.ca-wb .frow .field.search{flex:3 1 260px}
+.ca-wb .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ca-wb .field label{font-size:11px;font-weight:600;color:#43536b;text-transform:uppercase;letter-spacing:.04em}
-.ca-wb select,.ca-wb input[type=search],.ca-wb input[type=date]{font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d3e0;border-radius:6px;background:#fff;color:#1b2a41;width:100%}
+.ca-wb select,.ca-wb input[type=search],.ca-wb input[type=date]{font:inherit;font-size:14px;height:42px;padding:0 12px;border:1px solid #c9d3e0;border-radius:8px;background:#fff;color:#1b2a41;width:100%}
 .ca-wb .check{display:flex;align-items:center;gap:6px;font-size:13px;padding:7px 0;min-width:0}
 .ca-wb .fmeta{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px;color:#5b6b82;flex-wrap:wrap}
-.ca-wb .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
-.ca-wb .panel{background:#fff;border:1px solid #dde4ee;border-radius:8px;padding:16px;margin-bottom:14px}
+.ca-wb .grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.ca-wb .panel{background:#fff;border:1px solid #dde4ee;border-radius:10px;padding:18px 20px;margin-bottom:12px}
+.ca-wb .queue{margin-bottom:12px}.ca-wb .queue>.panel-head{align-items:center;min-height:40px}.ca-wb .queue h2{font-size:18px}
+.ca-wb summary{cursor:pointer;font-size:16px;font-weight:700;color:#14233c}
 .ca-wb .panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
 .ca-wb .panel-note{font-size:12px;color:#5b6b82;margin-bottom:10px}
-.ca-wb .item{border:1px solid #e3e9f1;border-left:4px solid #9fb1c9;border-radius:8px;padding:14px 16px;margin-top:10px}
-.ca-wb .item.urgent{border-left-color:#c0362c}
-.ca-wb .item.overdue{border-left-color:#c0362c;background:#fffafa}
-.ca-wb .item.upcoming{border-left-color:#0f766e}
-.ca-wb .item.unmatched{border-left-color:#c27c0e}
+.ca-wb .item{background:#fff;border:1px solid #dde4ee;border-radius:10px;padding:18px 20px;margin-top:12px}
 .ca-wb .item-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .ca-wb .client{font-size:16px;font-weight:700;color:#14233c}
 .ca-wb .client.none{color:#8a5300}
-.ca-wb .subject{font-weight:600;color:#2a3a52;margin-top:2px;overflow-wrap:anywhere}
-.ca-wb .meta{font-size:12px;color:#5b6b82;margin-top:4px;overflow-wrap:anywhere}
+.ca-wb .subject{font-size:15px;font-weight:600;color:#2a3a52;margin-top:6px;overflow-wrap:anywhere}
+.ca-wb .meta{font-size:13px;color:#5b6b82;margin-top:6px;overflow-wrap:anywhere}
 .ca-wb .badges{display:flex;gap:6px;flex-wrap:wrap}
-.ca-wb .b{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700;background:#eef2f7;color:#43536b;white-space:nowrap}
+.ca-wb .b{display:inline-block;padding:2px 10px;border-radius:6px;font-size:13px;font-weight:600;background:#eef2f7;color:#43536b;white-space:nowrap}
 .ca-wb .b.urgent{background:#fbe3e1;color:#9b1c13}
 .ca-wb .b.high{background:#fdebd7;color:#8a3d00}
 .ca-wb .b.medium{background:#fff3d1;color:#7a5600}
 .ca-wb .b.normal{background:#e8eef7;color:#1f3a64}
 .ca-wb .b.low{background:#e3f3ee;color:#155e4b}
-.ca-wb .b.overdue{background:#c0362c;color:#fff}
+.ca-wb .b.overdue{background:#b42318;color:#fff}
 .ca-wb .b.today{background:#c27c0e;color:#fff}
 .ca-wb .b.upcoming{background:#0f766e;color:#fff}
 .ca-wb .b.noyear{background:#eef2f7;color:#43536b}
@@ -113,6 +116,7 @@ const CSS = `
 .ca-wb .details dd{margin:0 0 4px;color:#1b2a41}
 .ca-wb .na{color:#8a97a8;font-style:italic}
 .ca-wb .actions{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ca-wb .link{border:0;background:none;padding:6px 0;font-size:13px;font-weight:600;color:#1f3a64;text-decoration:underline;text-underline-offset:3px}
 .ca-wb .cal-group{margin-top:10px}
 .ca-wb .cal-title{font-size:12px;font-weight:700;color:#43536b;display:flex;justify-content:space-between;align-items:center}
 .ca-wb .cal-row{display:grid;grid-template-columns:88px 1fr;gap:8px;padding:6px 0;border-top:1px solid #eef2f7;font-size:12px;text-align:left;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit}
@@ -139,10 +143,24 @@ const CSS = `
 .ca-wb .assign textarea{width:100%;min-height:56px;resize:vertical}
 .ca-wb .assign .confirm{margin-top:10px;padding:10px;border-radius:6px;background:#fff3d1;color:#5a3a00}
 .ca-wb .assign ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:#2a3a52}
-.ca-wb .msgs{margin-top:10px;padding-left:12px;border-left:2px solid #e3e9f1}
-.ca-wb .msgs .item{margin-top:8px}
-.ca-wb .msgtext{margin-top:8px;padding:8px 10px;background:#f6f9fc;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
-.ca-wb .latest{font-size:13px;color:#2a3a52;margin-top:4px;overflow-wrap:anywhere}
+.ca-wb .foot{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ca-wb .foot .actions{margin-top:0;margin-left:auto}
+.ca-wb .open{margin-top:14px;padding-top:14px;border-top:1px solid #e6ebf2;display:flex;flex-wrap:wrap;gap:20px}
+.ca-wb .open h3{font-size:14px;font-weight:700;margin:0 0 8px;color:#14233c}
+.ca-wb .open .side{flex:1 1 230px;min-width:0}
+.ca-wb .open .side .details{grid-template-columns:1fr;font-size:13px}
+.ca-wb .open .side .details>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px}
+.ca-wb .open .side .assign{margin:0 0 16px;padding:0;border:0;background:none}
+.ca-wb .open .side .labels{flex-direction:column;align-items:flex-start;margin-top:0}
+.ca-wb .open .side .lab{border:0;background:none;padding:0;font-size:13px}
+.ca-wb .msgs{flex:2 1 340px;min-width:0}
+.ca-wb .msgs .item{margin-top:8px;padding:12px 14px;border:0;border-radius:8px;background:#f2f5f9}
+.ca-wb .msgs .item.reply{background:#e8eef7}
+.ca-wb .msgs .client{font-size:14px}
+.ca-wb .toast{position:fixed;left:0;right:0;bottom:44px;display:flex;justify-content:center;pointer-events:none;z-index:20}
+.ca-wb .toast>div{background:#14233c;color:#fff;padding:12px 20px;border-radius:8px;font-weight:600}
+.ca-wb .msgtext{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.ca-wb .latest{color:#43536b;margin-top:6px;overflow-wrap:anywhere}
 .ca-wb .preview{font-weight:400;font-style:italic}
 .ca-wb .emp{font-size:12px;color:#2a3a52}
 .ca-wb .skel{height:14px;border-radius:4px;background:#e8edf3;margin:8px 0}
@@ -175,6 +193,12 @@ function clientName(item) {
 function humanCategory(raw) {
   const v = txt(raw).replace(/_/g, ' ')
   return v ? v.charAt(0).toUpperCase() + v.slice(1) : ''
+}
+
+// A role name as people read it; a stored code such as ca_staff becomes CA Staff.
+function roleLabel(raw) {
+  const v = txt(raw)
+  return /^[a-z0-9_]+$/.test(v) ? v.split('_').filter(Boolean).map(w => (w.length < 3 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ') : v
 }
 
 function workType(raw) {
@@ -229,6 +253,11 @@ function distinct(values, order) {
 
 // ------------------------------ filtering -----------------------------------
 
+// An enquiry without messages is filtered on its own details; it has no channel or dates.
+function matchesBare(e, f, ctx) {
+  return !f.channel && matches(e, f, ctx)
+}
+
 function matches(item, f, ctx) {
   if (f.channel && channelOf(item) !== f.channel) return false
   if (f.client) {
@@ -245,10 +274,6 @@ function matches(item, f, ctx) {
     else if (item.priority !== f.priority) return false
   }
   if (f.status && item.status !== f.status) return false
-  if (f.employee) {
-    const emp = txt(item.assigned_employee) || NA
-    if (emp !== f.employee) return false
-  }
   if (f.docs && !item.is_document_request) return false
   if (f.due) {
     const ks = keyStatus(item)
@@ -395,7 +420,7 @@ const DRAFT_EVENT_LABEL = { requested: 'Requested', prepared: 'Prepared', failed
 
 function renderWorkbench(React, s) {
   const h = React.createElement
-  const { payload, error, loading, filters, setFilters, onRefresh, onReview, notice, lastLoaded } = s
+  const { payload, error, loading, filters, setFilters, onRefresh, onReview, notice } = s
   const ra = s.reassign || {}
   const raAct = s.reassignActions || null
   const rd = s.reply || {}
@@ -419,28 +444,20 @@ function renderWorkbench(React, s) {
   // Employee details come only from the server (Org Memory session).
   const employeeLine = () => {
     if (!emp) return null
-    const parts = [txt(emp.display_name) || NA, txt(emp.email)].filter(Boolean).join(' · ')
-    const org = [(emp.departments || []).join(', '), (emp.roles || []).join(', ')].filter(Boolean).join(' · ')
+    const org = [(emp.departments || []).join(', '), (emp.roles || []).map(roleLabel).join(', ')].filter(Boolean).join(' · ')
     const expires = fmtDateTime(emp.session_expires_at)
-    return h('div', { className: 'emp' },
-      h('div', null, h('strong', null, parts)),
-      org ? h('div', { className: 'small muted' }, org) : null,
-      h('div', { className: 'small muted' }, 'Signed in through Org Memory' + (expires ? ' · session ends ' + expires : '')))
+    return h('div', { className: 'emp', title: [txt(emp.email), 'Signed in through Org Memory' + (expires ? ', session ends ' + expires : '')].filter(Boolean).join(' · ') },
+      h('strong', null, txt(emp.display_name) || NA),
+      org ? h('div', { className: 'muted' }, org) : null)
   }
 
-  const header = (todayIso, extra) => h('header', { className: 'head', key: 'head' },
+  const header = (todayIso, updatedAt) => h('header', { className: 'head', key: 'head' },
     h('div', null,
-      h('div', { className: 'eyebrow' }, 'CA Practice · Employee Workbench'),
       h('h1', null, 'My Dashboard'),
-      h('p', { className: 'muted' }, multi
-        ? 'Client communications from Gmail and WhatsApp: urgent matters, notices, due dates and document requests.'
-        : 'Client work from Gmail: priorities, dates mentioned in emails and items to review.')),
+      todayIso ? h('p', { className: 'muted' }, fmtDate(todayIso)) : null),
     h('div', { className: 'head-right' },
-      h('div', null, h('strong', null, todayIso ? fmtDate(todayIso) : ''), todayIso ? ' · Asia/Kolkata' : ''),
       employeeLine(),
-      h('div', { style: { marginTop: 8, display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' } },
-        extra || null,
-        h('button', { className: 'btn', onClick: onRefresh, disabled: loading }, loading ? 'Refreshing…' : 'Refresh'))))
+      h('button', { className: 'btn ghost', onClick: onRefresh, disabled: loading, title: updatedAt ? 'Updated ' + updatedAt + '. Refreshes by itself every 30 seconds.' : undefined }, loading ? 'Refreshing…' : 'Refresh')))
 
   // Loading (first load)
   if (!payload && !error) {
@@ -476,7 +493,11 @@ function renderWorkbench(React, s) {
   const f = filters
   const set = patch => setFilters(Object.assign({}, f, patch))
   const visible = sortQueue(all.filter(i => matches(i, f, ctx)))
-  const kpiBase = f.channel ? all.filter(i => channelOf(i) === f.channel) : all
+  const allEnquiries = multi && Array.isArray(payload.enquiries) ? payload.enquiries : []
+  const isBare = e => gw && !(e.message_ids || []).length
+  // Messages, plus the enquiries that have none to show, so assigned work is always counted.
+  const listed = all.concat(allEnquiries.filter(isBare))
+  const kpiBase = f.channel ? all.filter(i => channelOf(i) === f.channel) : listed
   const k = computeKpis(kpiBase, ctx)
   const keepChannel = patch => Object.assign({}, EMPTY_FILTERS, { channel: f.channel }, patch)
   const active = JSON.stringify(f) !== JSON.stringify(EMPTY_FILTERS)
@@ -485,70 +506,61 @@ function renderWorkbench(React, s) {
   const kpi = (key, label, value, note, tone, patch, isActive) =>
     h('button', {
       key, className: 'kpi ' + tone + (isActive ? ' active' : ''), type: 'button',
-      title: patch ? 'Show these items in the work queue' : 'Go to Client Overview',
-      onClick: patch
-        ? () => setFilters(keepChannel(patch))
-        : () => { const el = document.getElementById('wb-clients'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+      'aria-pressed': isActive ? 'true' : 'false', title: note,
+      onClick: () => setFilters(keepChannel(isActive ? {} : patch))
     },
-      h('div', { className: 'kpi-label' }, label),
-      h('div', { className: 'kpi-value' }, String(value)),
-      h('div', { className: 'kpi-note' }, note))
+      h('div', { className: 'kpi-value' + (value ? '' : ' zero') }, String(value)),
+      h('div', { className: 'kpi-label' }, label))
   const kpis = h('section', { className: 'kpis', key: 'kpis', 'aria-label': 'Key figures' },
     kpi('u', 'Urgent Matters', k.urgent, 'Marked urgent or high priority', 'red', { priority: '__urgent' }, f.priority === '__urgent'),
     kpi('n', 'Due in Next 7 Days', k.next7, 'Dates mentioned by clients, from today', 'teal', { due: 'next7' }, f.due === 'next7'),
     kpi('o', 'Overdue Dates', k.overdue, 'Date mentioned has passed: follow up', 'red', { due: 'overdue' }, f.due === 'overdue'),
-    kpi('t', 'Notices Received', k.notices, 'GST and tax notices reported by clients', 'red', { work: '__notice' }, f.work === '__notice'),
-    kpi('d', 'Document Requests', k.docs, 'Pending documents not confirmed', 'amber', { docs: true }, f.docs))
+    kpi('t', 'Notices Received', k.notices, 'GST and tax notices reported by clients', '', { work: '__notice' }, f.work === '__notice'),
+    kpi('d', 'Document Requests', k.docs, 'Client messages about documents', '', { docs: true }, f.docs))
 
   // ---- Filters (options come from the returned records) ----
   const opt = (value, label) => h('option', { key: value || '_all', value }, label)
   const select = (label, key, options) => h('div', { className: 'field', key },
-    h('label', { htmlFor: 'wb-' + key }, label),
+    h('label', { className: 'vh', htmlFor: 'wb-' + key }, label),
     h('select', { id: 'wb-' + key, value: f[key], onChange: e => set({ [key]: e.target.value }) }, options))
-  const clients = distinct(all.filter(i => i.client).map(clientName))
-  const services = distinct(all.map(i => i.service))
-  const workTypes = distinct(all.map(i => workType(i.category_raw)))
-  const priorities = distinct(all.map(i => i.priority), PRIORITY_ORDER)
-  const statuses = distinct(all.map(i => i.status))
-  const employees = distinct(all.map(i => txt(i.assigned_employee) || NA))
+  const clients = distinct(listed.filter(i => i.client).map(clientName))
+  const services = distinct(listed.map(i => i.service))
+  const workTypes = distinct(listed.map(i => workType(i.category_raw)))
+  const priorities = distinct(listed.map(i => i.priority), PRIORITY_ORDER)
+  const statuses = distinct(listed.map(i => i.status))
   const counts = payload.counts || {}
   const byChannel = counts.by_channel || {}
   const byId = {}
   all.forEach(i => { byId[i.id] = i })
   const visibleIds = new Set(visible.map(i => i.id))
-  const allEnquiries = multi && Array.isArray(payload.enquiries) ? payload.enquiries : []
-  const queueEnquiries = sortEnquiries(allEnquiries.filter(e => (e.message_ids || []).some(id => visibleIds.has(id))))
+  const queueEnquiries = sortEnquiries(allEnquiries.filter(e => (isBare(e) ? matchesBare(e, f, ctx) : (e.message_ids || []).some(id => visibleIds.has(id)))))
   const enquiryCount = multi ? queueEnquiries.length : new Set(visible.filter(i => i.enquiry_id).map(i => i.enquiry_id)).size
-  const summary = multi
-    ? 'Showing ' + queueEnquiries.length + ' of ' + allEnquiries.length + ' enquiries · ' + visible.length + ' of ' + all.length + ' messages (Gmail ' + (byChannel.email || 0) +
-      ' · WhatsApp ' + (byChannel.whatsapp || 0) + ') · ' +
-      (gw ? 'Only communications Org Memory allows for you' : (counts.spam_excluded ? counts.spam_excluded + ' spam emails excluded' : 'no spam excluded') + ' · Assigned to = client owner')
-    : 'Showing ' + visible.length + ' of ' + all.length + ' email items · Source: Gmail · ' +
-      (counts.spam_excluded ? counts.spam_excluded + ' spam emails excluded' : 'no spam excluded') +
-      ' · Assigned employee is the client owner'
+  const summary = 'Showing ' + visible.length + ' of ' + all.length + ' email items · Source: Gmail · ' +
+    (counts.spam_excluded ? counts.spam_excluded + ' spam emails excluded' : 'no spam excluded') + ' · Assigned employee is the client owner'
+  // Less-used filters stay folded away; the button says how many of them are on.
+  const moreOn = [f.service, f.work, f.status, f.docs].filter(Boolean).length
   const filterBar = h('section', { className: 'filters', key: 'filters', 'aria-label': 'Filters' },
     h('div', { className: 'frow' },
       h('div', { className: 'field search' },
-        h('label', { htmlFor: 'wb-q' }, 'Search'),
-        h('input', { id: 'wb-q', type: 'search', placeholder: multi ? 'Client, subject, message text, sender or work type' : 'Client, email subject, sender or work type', value: f.q, onChange: e => set({ q: e.target.value }) })),
+        h('label', { className: 'vh', htmlFor: 'wb-q' }, 'Search'),
+        h('input', { id: 'wb-q', type: 'search', placeholder: multi ? 'Search client, subject or message' : 'Client, email subject, sender or work type', value: f.q, onChange: e => set({ q: e.target.value }) })),
+      select('Client', 'client', [opt('', 'All clients')].concat(clients.map(c => opt(c, c)), listed.some(i => !i.client) ? [opt('__none', NO_CLIENT)] : [])),
       multi ? select('Channel', 'channel', [opt('', 'All channels'), opt('email', 'Gmail'), opt('whatsapp', 'WhatsApp')]) : null,
-      select('Client', 'client', [opt('', 'All clients')].concat(clients.map(c => opt(c, c)), all.some(i => !i.client) ? [opt('__none', NO_CLIENT)] : [])),
-      select('Practice area', 'service', [opt('', 'All practice areas')].concat(services.map(v => opt(v, v)))),
-      select('Work type', 'work', [opt('', 'All work types'), opt('__notice', 'Notices (GST / tax)')].concat(workTypes.map(v => opt(v, v)))),
       select('Priority', 'priority', [opt('', 'All priorities'), opt('__urgent', 'Urgent or High')].concat(priorities.map(v => opt(v, v)))),
-      select('Status', 'status', [opt('', 'All statuses')].concat(statuses.map(v => opt(v, v)))),
-      select('Due date', 'due', [opt('', 'Any date'), opt('today', 'Today'), opt('next7', 'Next 7 days'), opt('overdue', 'Overdue'),
+      select('Due date', 'due', [opt('', 'Any due date'), opt('today', 'Today'), opt('next7', 'Next 7 days'), opt('overdue', 'Overdue'),
         opt('noyear', 'Year not stated'), opt('nodate', 'No date mentioned'), opt('range', 'Custom range')]),
       f.due === 'range' ? h('div', { className: 'field', key: 'from' }, h('label', { htmlFor: 'wb-from' }, 'From'),
         h('input', { id: 'wb-from', type: 'date', value: f.from, onChange: e => set({ from: e.target.value }) })) : null,
       f.due === 'range' ? h('div', { className: 'field', key: 'to' }, h('label', { htmlFor: 'wb-to' }, 'To'),
         h('input', { id: 'wb-to', type: 'date', value: f.to, onChange: e => set({ to: e.target.value }) })) : null,
-      select('Assigned to', 'employee', [opt('', 'All staff')].concat(employees.map(v => opt(v, v)))),
+      h('button', { className: 'btn ghost', type: 'button', 'aria-expanded': s.moreFilters ? 'true' : 'false', onClick: s.onMoreFilters }, (s.moreFilters ? 'Fewer filters' : 'More filters') + (moreOn ? ' (' + moreOn + ')' : ''))),
+    s.moreFilters ? h('div', { className: 'frow' },
+      select('Practice area', 'service', [opt('', 'All practice areas')].concat(services.map(v => opt(v, v)))),
+      select('Work type', 'work', [opt('', 'All work types'), opt('__notice', 'Notices (GST / tax)')].concat(workTypes.map(v => opt(v, v)))),
+      select('Status', 'status', [opt('', 'All statuses')].concat(statuses.map(v => opt(v, v)))),
       h('label', { className: 'check' },
-        h('input', { type: 'checkbox', checked: f.docs, onChange: e => set({ docs: e.target.checked }) }), 'Document requests only')),
-    h('div', { className: 'fmeta' },
-      h('span', null, summary),
-      active ? h('button', { className: 'btn ghost small', onClick: () => setFilters(EMPTY_FILTERS) }, 'Clear filters') : null))
+        h('input', { type: 'checkbox', checked: f.docs, onChange: e => set({ docs: e.target.checked }) }), 'Document requests only')) : null,
+    multi ? null : h('div', { className: 'fmeta' }, h('span', null, summary)))
 
   // ---- Work item ----
   const priorityBadge = p => h('span', { className: 'b ' + (p === NA ? '' : p.toLowerCase()) }, p === NA ? 'Priority: ' + NA : p)
@@ -563,46 +575,66 @@ function renderWorkbench(React, s) {
   const waWithText = item => multi && channelOf(item) === 'whatsapp' && txt(item.text)
   const detail = (label, value) => h('div', { key: label }, h('dt', null, label), h('dd', null, value || h('span', { className: 'na' }, NA)))
   const recipientLine = (label, list) => ((list || []).length ? ' · ' + label + ': ' + list.map(a => (txt(a.name) ? txt(a.name) + ' <' + txt(a.address) + '>' : txt(a.address))).join(', ') : '')
-  const workItem = item => {
+  // Who has an enquiry: name and roles from the employee's own record. An owner label is never shown as if it were a role.
+  const nameOf = p => txt(p.name) || (p.is_you && emp ? txt(emp.display_name) : '') || txt(p.label)
+  const nameRole = p => [nameOf(p), (p.roles || []).map(roleLabel).join(', ')].filter(Boolean).join(' · ')
+  const holderLine = e => (e.assigned_to ? nameRole(e.assigned_to) + (e.assigned_to.is_you ? ' (you)' : '') : 'Not assigned')
+  const activity = e => {
+    const a = e.assignment
+    if (!a || !a.assigned_by) return null
+    const again = a.type === 'reassigned'
+    const by = txt(a.assigned_by.name) || txt(a.assigned_by.label)
+    return h('div', { className: 'assign', 'aria-label': 'Assignment activity' },
+      h('b', null, 'Assignment Activity'),
+      h('div', null, (again ? 'Reassigned to ' : 'Assigned to ') + (a.assigned_to_you ? 'you' : nameOf(a)) + ' by ' + by),
+      h('dl', { className: 'details' },
+        detail('Assigned by', by),
+        detail('Assigned to', holderLine(e)),
+        detail('Assignment type', again ? 'Reassigned' : 'Initial Assignment'),
+        detail('Assigned on', fmtDateTime(a.assigned_at)),
+        txt(a.reason) ? detail('Reason', txt(a.reason)) : null))
+  }
+  // Under an enquiry (e), what the enquiry already says is not repeated and empty fields are left out.
+  const workItem = (item, e) => {
+    const field = (label, value) => (e && !value ? null : detail(label, value))
     const ks = keyStatus(item)
-    const cls = ['item', item.is_urgent ? 'urgent' : '', ks === 'overdue' ? 'overdue' : '', ks === 'upcoming' || ks === 'today' ? 'upcoming' : '', !item.client ? 'unmatched' : ''].join(' ')
     const dateList = (item.dates || []).length
       ? (item.dates || []).map(d => (d.date ? fmtDate(d.date) : '"' + d.text + '"') + ' · ' + (DATE_STATUS_LABEL[d.status] || d.status) +
           (d.date && d.text !== d.date ? ' (written as "' + d.text + '")' : '')).join('; ')
       : ''
-    return h('article', { className: cls, key: item.id },
+    return h('article', { className: 'item' + (isFirmReply(item) ? ' reply' : ''), key: item.id },
       h('div', { className: 'item-top' },
         h('div', { style: { minWidth: 0, flex: '1 1 320px' } },
-          h('div', { className: 'client' + (item.client ? '' : ' none') }, clientName(item)),
+          h('div', { className: 'client' + (item.client ? '' : ' none') }, clientName(item) + (e && isFirmReply(item) ? ' · ' + FIRM_REPLY : '')),
           waWithText(item) && !txt(item.subject) ? null : h('div', { className: 'subject' + (!txt(item.subject) && channelOf(item) === 'whatsapp' ? ' preview' : '') }, subjectLine(item)),
           h('div', { className: 'meta' }, 'From: ' + senderLine(item) + recipientLine('To', item.to) + recipientLine('Cc', item.cc) + ' · Received ' + (fmtDateTime(item.received_at) || NA) + ' · Source: ' + (item.source || 'Gmail') +
             (multi && item.direction ? ' · ' + (item.direction === 'outbound' ? 'Reply sent by the firm' : 'Received from client') : ''))),
         h('div', { className: 'badges' },
-          multi ? h('span', { className: 'b ch-' + channelOf(item) }, CHANNEL_LABEL[channelOf(item)] || channelOf(item)) : null,
+          multi && !e ? h('span', { className: 'b ch-' + channelOf(item) }, CHANNEL_LABEL[channelOf(item)] || channelOf(item)) : null,
           reviewBadge(item),
           urgentBadge(item),
-          isFirmReply(item) && item.priority === NA ? h('span', { className: 'b' }, FIRM_REPLY) : priorityBadge(item.priority),
+          isFirmReply(item) && item.priority === NA ? (e ? null : h('span', { className: 'b' }, FIRM_REPLY)) : priorityBadge(item.priority),
           ks ? h('span', { className: 'b ' + (ks === 'no_year' ? 'noyear' : ks) }, (DATE_STATUS_LABEL[ks] || ks) + (item.key_date.date ? ' · ' + fmtDate(item.key_date.date) : '')) : null)),
       h('div', { className: 'labels' },
-        h('span', { className: 'lab' }, h('b', null, 'Practice area: '), item.service || NA),
+        e ? null : h('span', { className: 'lab' }, h('b', null, 'Practice area: '), item.service || NA),
         txt(item.enquiry_type) ? h('span', { className: 'lab' }, h('b', null, 'Enquiry type: '), humanCategory(item.enquiry_type)) : null,
-        h('span', { className: 'lab' }, h('b', null, 'Work type: '), workType(item.category_raw) || (isFirmReply(item) ? FIRM_REPLY : NA)),
-        h('span', { className: 'lab' }, h('b', null, 'Status: '), item.status || NA),
+        e && isFirmReply(item) ? null : h('span', { className: 'lab' }, h('b', null, 'Work type: '), workType(item.category_raw) || (isFirmReply(item) ? FIRM_REPLY : NA)),
+        e ? null : h('span', { className: 'lab' }, h('b', null, 'Status: '), item.status || NA),
         item.priority_raw && txt(item.priority_raw).toLowerCase() !== txt(item.priority).toLowerCase() ? h('span', { className: 'lab' }, h('b', null, 'Stored priority: '), item.priority_raw) : null,
         item.is_document_request ? h('span', { className: 'b warn' }, 'Document request') : null,
         multi && channelOf(item) === 'whatsapp' && item.thread_key ? h('span', { className: 'lab' }, h('b', null, 'Conversation: '), item.thread_key) : null,
         multi && (item.match_flags || []).length ? h('span', { className: 'b warn' }, 'Match uncertain: ' + item.match_flags.map(x => MATCH_FLAG_LABEL[x] || x).join('; ')) : null,
-        gw && item.ownership ? h('span', { className: 'lab' }, h('b', null, 'Access: '), item.ownership.owned_by_you ? 'Your client' : item.ownership.assigned_to_you ? 'Assigned to you' : 'Shared by policy') : null),
+        gw && !e && item.ownership ? h('span', { className: 'lab' }, h('b', null, 'Access: '), item.ownership.owned_by_you ? 'Your client' : item.ownership.assigned_to_you ? 'Assigned to you' : 'Shared by policy') : null),
       waWithText(item) ? h('div', { className: 'msgtext' }, txt(item.text)) : null,
       isFirmReply(item) ? null : h('dl', { className: 'details' },
         txt(item.summary) ? detail('Summary', txt(item.summary)) : null,
-        detail('Assigned to', item.client ? txt(item.assigned_employee) : ''),
-        detail('Key due date', item.key_date ? fmtDate(item.key_date.date) + ' (' + (DATE_STATUS_LABEL[ks] || ks) + ')' : ''),
-        detail('Dates mentioned', dateList),
-        detail('FY / AY', ''),
-        detail('Return / compliance period', ''),
-        detail('Documents pending from client', item.is_document_request ? 'Classified as a document request. Which documents are pending is not recorded.' : ''),
-        detail('Suggested next action', '')),
+        e ? null : detail(gw ? 'Client owner' : 'Assigned to', item.client ? txt(item.assigned_employee) : ''),
+        field('Key due date', item.key_date ? fmtDate(item.key_date.date) + ' (' + (DATE_STATUS_LABEL[ks] || ks) + ')' : ''),
+        field('Dates mentioned', dateList),
+        field('FY / AY', ''),
+        field('Return / compliance period', ''),
+        field('Documents pending from client', item.is_document_request ? 'Classified as a document request. Which documents are pending is not recorded.' : ''),
+        field('Suggested next action', '')),
       !item.client && !viewOnly
         ? h('div', { className: 'actions' },
             h('button', { className: 'btn small', onClick: () => onReview(item, AGENT_PROFILE) }, 'Review client'),
@@ -723,75 +755,78 @@ function renderWorkbench(React, s) {
     const msgs = (e.message_ids || []).map(id => byId[id]).filter(Boolean)
     const ks = e.key_date ? e.key_date.status : ''
     const open = !!expanded[e.key]
+    const bare = isBare(e)
     const label = e.channel_label || 'Gmail'
-    const cls = ['item', e.is_urgent ? 'urgent' : '', ks === 'overdue' ? 'overdue' : '', ks === 'upcoming' || ks === 'today' ? 'upcoming' : '', !e.client ? 'unmatched' : ''].join(' ')
-    return h('article', { className: cls, key: e.key },
+    return h('article', { className: 'item', key: e.key },
       h('div', { className: 'item-top' },
         h('div', { style: { minWidth: 0, flex: '1 1 320px' } },
           h('div', { className: 'client' + (e.client ? '' : ' none') }, e.client ? txt(e.client.name) : NO_CLIENT),
           h('div', { className: 'subject' }, txt(e.subject) || '(No subject recorded)'),
-          h('div', { className: 'latest' }, h('b', null, 'Latest (' + (CHANNEL_LABEL[e.latest_channel] || e.latest_channel) + '): '),
-            e.latest_channel === 'whatsapp' && txt(e.latest_preview) ? h('span', { className: 'preview' }, '"' + txt(e.latest_preview) + '"') : (txt(e.latest_preview) || NA)),
-          h('div', { className: 'meta' }, 'Last activity ' + (fmtDateTime(e.last_activity_at) || NA) + ' · ' + e.message_count + (e.message_count === 1 ? ' message' : ' messages') +
-            (e.enquiry_id ? '' : ' · No enquiry linked')),
-          (e.client_contacts || []).length || e.unverified_contacts
-            ? h('div', { className: 'meta' }, 'Client contact: ' + [...(e.client_contacts || []).map(txt), e.unverified_contacts ? e.unverified_contacts + ' not verified yet' : ''].filter(Boolean).join(' · ')) : null),
+          bare ? null : h('div', { className: 'latest' }, txt(e.latest_preview) || NA),
+          h('div', { className: 'meta' }, [bare ? '' : label === 'Both' ? 'Gmail + WhatsApp' : label, workType(e.category_raw), txt(e.status), fmtDateTime(e.last_activity_at), e.enquiry_id ? '' : 'No enquiry linked'].filter(Boolean).join(' · '))),
         h('div', { className: 'badges' },
-          h('span', { className: 'b ch-' + (label === 'Both' ? 'both' : label === 'WhatsApp' ? 'whatsapp' : 'email') }, label === 'Both' ? 'Gmail + WhatsApp' : label),
+          bare ? h('span', { className: 'b' }, 'No messages to show') : null,
           reviewBadge(e),
           assignOn && e.overdue ? h('span', { className: 'b urgent', title: 'No reply from the firm by the response deadline' }, 'Overdue' + (e.deadline_at ? ' · reply was due ' + fmtDateTime(e.deadline_at) : '')) : null,
           assignOn && e.escalated_to ? h('span', { className: 'b warn' }, 'Escalated to ' + txt(e.escalated_to.label)) : null,
-          urgentBadge(e),
-          priorityBadge(e.priority || NA),
+          ['Urgent', 'High'].includes(e.priority) ? priorityBadge(e.priority) : urgentBadge(e),
+          (e.match_flags || []).length ? h('span', { className: 'b warn', title: e.match_flags.map(x => MATCH_FLAG_LABEL[x] || x).join('; ') }, 'Client match uncertain') : null,
           ks ? h('span', { className: 'b ' + (ks === 'no_year' ? 'noyear' : ks) }, (DATE_STATUS_LABEL[ks] || ks) + (e.key_date.date ? ' · ' + fmtDate(e.key_date.date) : '')) : null)),
-      h('div', { className: 'labels' },
-        h('span', { className: 'lab' }, h('b', null, 'Practice area: '), e.service || NA),
-        txt(e.enquiry_type) ? h('span', { className: 'lab' }, h('b', null, 'Enquiry type: '), humanCategory(e.enquiry_type)) : null,
-        h('span', { className: 'lab' }, h('b', null, 'Work type: '), workType(e.category_raw) || NA),
-        h('span', { className: 'lab' }, h('b', null, 'Status: '), e.status || NA),
-        assignOn
-          ? h('span', { className: 'lab' }, h('b', null, 'Assigned to: '), e.assignment ? (e.assignment.assigned_to_you && emp && txt(emp.display_name) ? txt(emp.display_name) : txt(e.assignment.label)) + (e.assignment.assigned_to_you ? ' (you)' : '') : txt(e.assigned_employee) || 'Not assigned')
-          : h('span', { className: 'lab' }, h('b', null, 'Assigned to: '), txt(e.assigned_employee) || NA),
-        assignOn ? h('span', { className: 'lab' }, h('b', null, 'Client owner: '), txt(e.assigned_employee) || NA) : null,
-        assignOn && e.deadline_at && !e.overdue ? h('span', { className: 'lab' }, h('b', null, 'Reply due: '), fmtDateTime(e.deadline_at)) : null,
-        txt(e.summary) ? h('span', { className: 'lab' }, h('b', null, 'Summary: '), txt(e.summary)) : null,
-        e.is_document_request ? h('span', { className: 'b warn' }, 'Document request') : null,
-        (e.match_flags || []).length ? h('span', { className: 'b warn' }, 'Match uncertain: ' + e.match_flags.map(x => MATCH_FLAG_LABEL[x] || x).join('; ')) : null),
-      h('div', { className: 'actions' },
-        h('button', { className: 'btn ghost small', 'aria-expanded': open ? 'true' : 'false', onClick: () => onToggle(e.key) },
-          open ? 'Hide messages' : 'Show ' + msgs.length + (msgs.length === 1 ? ' message' : ' messages')),
-        !e.client && msgs.length && !viewOnly
-          ? h('button', { className: 'btn small', onClick: () => onReview(msgs[0], AGENT_PROFILE) }, 'Review client')
-          : null,
-        !e.client && msgs.length && !viewOnly ? h('span', { className: 'small muted' }, 'Opens the Email Agent to identify the client. No client is assigned automatically.') : null,
-        assignOn && e.enquiry_id && e.client && ra.id !== e.enquiry_id
-          ? h('button', { className: 'btn ghost small', onClick: () => raAct.open(e.enquiry_id) }, 'Reassign')
-          : gw && ra.id !== e.enquiry_id
-            ? h('button', { className: 'btn ghost small', disabled: true, title: !assignOn ? 'Reassigning is not switched on in Org Memory yet.' : 'The client must be identified first.' }, 'Reassign')
+      h('div', { className: 'foot' },
+        h('span', null, assignOn || !gw ? 'Assigned to: ' : 'Client owner: ', h('strong', null, assignOn ? holderLine(e) : txt(e.assigned_employee) || NA)),
+        h('div', { className: 'actions' },
+          !e.client && msgs.length && !viewOnly
+            ? h('button', { className: 'btn small', onClick: () => onReview(msgs[0], AGENT_PROFILE) }, 'Review client')
             : null,
-        replyOn && REPLY_STATUS_LABEL[e.reply_status] && rd.id !== e.enquiry_id ? h('span', { className: 'lab' }, REPLY_STATUS_LABEL[e.reply_status]) : null,
-        replyOn && e.enquiry_id && e.client && rd.id !== e.enquiry_id
-          ? h('button', { className: 'btn ghost small', onClick: () => rdAct.open(e.enquiry_id) }, 'Suggested reply')
-          : null),
+          !e.client && msgs.length && !viewOnly ? h('span', { className: 'small muted' }, 'Opens the Email Agent to identify the client. No client is assigned automatically.') : null,
+          assignOn && e.enquiry_id && e.client && ra.id !== e.enquiry_id
+            ? h('button', { className: 'btn ghost small', onClick: () => raAct.open(e.enquiry_id) }, 'Reassign')
+            : gw && ra.id !== e.enquiry_id
+              ? [h('button', { key: 'ra-off', className: 'btn ghost small', disabled: true }, 'Reassign'),
+                  h('span', { key: 'ra-why', className: 'small muted' }, !assignOn ? 'Reassigning is not switched on in Org Memory yet.' : !e.client ? 'Identify the client before reassigning.' : 'This message has no enquiry to reassign.')]
+              : null,
+          replyOn && REPLY_STATUS_LABEL[e.reply_status] && rd.id !== e.enquiry_id ? h('span', { className: 'lab' }, REPLY_STATUS_LABEL[e.reply_status]) : null,
+          replyOn && e.enquiry_id && e.client && rd.id !== e.enquiry_id
+            ? h('button', { className: 'btn ghost small', onClick: () => rdAct.open(e.enquiry_id) }, 'Suggested reply')
+            : null,
+          h('button', { className: 'btn small view', 'aria-expanded': open ? 'true' : 'false', onClick: () => onToggle(e.key) }, open ? 'Hide details' : 'View details',
+            h('svg', { 'aria-hidden': 'true', width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: open ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4' }))))),
       assignOn && ra.id === e.enquiry_id ? reassignPanel(e) : null,
       replyOn && rd.id === e.enquiry_id ? replyPanel(e) : null,
-      open ? h('div', { className: 'msgs' }, msgs.map(workItem)) : null)
+      open ? h('div', { className: 'open' },
+        h('div', { className: 'msgs' }, h('h3', null, 'Messages'),
+          msgs.length ? msgs.map(m => workItem(m, e)) : h('p', { className: 'muted' }, e.hidden_messages ? 'This enquiry has messages that cannot be shown yet, for example because their client is not identified or differs from the enquiry.' : 'This enquiry has no messages.')),
+        h('div', { className: 'side' }, activity(e), h('h3', null, 'More details'),
+          h('div', { className: 'labels' },
+            h('span', { className: 'lab' }, h('b', null, 'Practice area: '), e.service || NA),
+            txt(e.enquiry_type) ? h('span', { className: 'lab' }, h('b', null, 'Enquiry type: '), humanCategory(e.enquiry_type)) : null,
+            h('span', { className: 'lab' }, h('b', null, 'Work type: '), workType(e.category_raw) || NA),
+            h('span', { className: 'lab' }, h('b', null, 'Priority: '), e.priority || NA),
+            h('span', { className: 'lab' }, h('b', null, 'Status: '), e.status || NA),
+            (e.client_contacts || []).length || e.unverified_contacts
+              ? h('span', { className: 'lab' }, h('b', null, 'Client contact: '), [...(e.client_contacts || []).map(txt), e.unverified_contacts ? e.unverified_contacts + ' not verified yet' : ''].filter(Boolean).join(' · ')) : null,
+            assignOn ? h('span', { className: 'lab' }, h('b', null, 'Client owner: '), txt(e.assigned_employee) || NA) : null,
+            assignOn && e.deadline_at && !e.overdue ? h('span', { className: 'lab' }, h('b', null, 'Reply due: '), fmtDateTime(e.deadline_at)) : null,
+            txt(e.summary) ? h('span', { className: 'lab' }, h('b', null, 'Summary: '), txt(e.summary)) : null,
+            e.is_document_request ? h('span', { className: 'b warn' }, 'Document request') : null,
+            (e.match_flags || []).length ? h('span', { className: 'b warn' }, 'Match uncertain: ' + e.match_flags.map(x => MATCH_FLAG_LABEL[x] || x).join('; ')) : null))) : null)
   }
 
   const emptyText = gw
     ? 'No communications are assigned to you yet. Unmatched and unassigned communications stay hidden until Org Memory policy allows them.'
     : multi ? 'No client messages yet. New Gmail and WhatsApp messages appear here after they are synced.'
       : 'No client email items yet. New Gmail messages appear here after they are synced.'
-  const queue = h('section', { className: 'panel', key: 'queue', id: 'wb-queue' },
-    h('div', { className: 'panel-head' }, h('h2', null, 'My Work Queue'), h('span', { className: 'small muted' }, multi ? queueEnquiries.length + ' enquiries · ' + visible.length + ' messages' : visible.length + ' items')),
-    h('p', { className: 'panel-note' }, multi
-      ? 'One entry per client enquiry. Urgent matters and nearest due dates come first. Open an entry to read its Gmail and WhatsApp messages. Details not recorded are shown as Not Available.'
-      : 'Urgent and dated items first. Missing information is shown as Not Available, never inferred.'),
-    all.length === 0
-      ? h('div', { className: 'empty' }, emptyText)
-      : visible.length === 0
-        ? h('div', { className: 'empty' }, 'No items match these filters. ', h('button', { className: 'btn ghost small', onClick: () => setFilters(EMPTY_FILTERS) }, 'Clear filters'))
-        : multi ? queueEnquiries.map(enquiryCard) : visible.map(workItem))
+  const entryCount = multi ? queueEnquiries.length : visible.length
+  const entryTotal = multi ? allEnquiries.length : all.length
+  const queue = h('section', { className: 'queue', key: 'queue', id: 'wb-queue' },
+    h('div', { className: 'panel-head' },
+      h('h2', null, 'My Work Queue ', h('span', { className: 'muted', style: { fontWeight: 400, fontSize: 14 } }, (active ? entryCount + ' of ' : '') + entryTotal + (multi ? entryTotal === 1 ? ' enquiry' : ' enquiries' : ' items'))),
+      active ? h('button', { className: 'btn ghost small', onClick: () => setFilters(EMPTY_FILTERS) }, 'Clear filters') : null),
+    listed.length === 0
+      ? h('div', { className: 'panel empty' }, emptyText)
+      : visible.length === 0 && !queueEnquiries.length
+        ? h('div', { className: 'panel empty' }, 'No enquiries match these filters.')
+        : multi ? queueEnquiries.map(enquiryCard) : visible.map(i => workItem(i)))
 
   // ---- Excluded mail (CA-003): what the spam filter kept out in the last 7 days ----
   const excludedMail = Array.isArray(payload.excluded) ? payload.excluded : []
@@ -821,7 +856,7 @@ function renderWorkbench(React, s) {
   ]
   const calendar = h('section', { className: 'panel', key: 'cal' },
     h('div', { className: 'panel-head' }, h('h2', null, 'Compliance Calendar')),
-    h('p', { className: 'panel-note' }, 'Dates mentioned in client ' + (multi ? 'messages' : 'emails') + ' (IST). Check them against the statutory due-date calendar before relying on them.'),
+    h('p', { className: 'panel-note' }, 'Dates clients mentioned. Check them against the statutory calendar before relying on them.'),
     entries.length === 0
       ? h('div', { className: 'empty' }, 'No dates in the items shown.')
       : groups.map(([id, label, test, due]) => {
@@ -829,7 +864,7 @@ function renderWorkbench(React, s) {
           if (!rows.length) return null
           return h('div', { className: 'cal-group', key: id },
             h('div', { className: 'cal-title' }, h('span', null, label + ' (' + rows.length + ')'),
-              due ? h('button', { className: 'btn ghost small', onClick: () => set({ due }) }, 'Filter') : null),
+              due ? h('button', { className: 'link', type: 'button', onClick: () => set({ due }) }, 'Filter') : null),
             rows.map(e => h('button', {
               className: 'cal-row', key: e.key, type: 'button', title: 'Show this item',
               onClick: () => setFilters(Object.assign({}, EMPTY_FILTERS, { q: txt(e.item.subject) || txt(e.item.preview) }))
@@ -842,7 +877,6 @@ function renderWorkbench(React, s) {
   const docItems = visible.filter(i => i.is_document_request)
   const docs = h('section', { className: 'panel', key: 'docs' },
     h('div', { className: 'panel-head' }, h('h2', null, 'Document Requests'), h('span', { className: 'small muted' }, String(docItems.length))),
-    h('p', { className: 'panel-note' }, 'Client communications about documents (for example Form 16 or GST records). Which documents are still pending is not recorded.'),
     docItems.length
       ? docItems.map(i => h('button', {
           className: 'cal-row', key: i.id, type: 'button',
@@ -862,62 +896,70 @@ function renderWorkbench(React, s) {
       h('div', { className: 'bar-track' }, h('div', { className: 'bar-fill ' + (toneOf ? toneOf(x) : ''), style: { width: Math.round(counts[x] / max * 100) + '%' } })),
       h('strong', null, String(counts[x]))))
   }
-  const progress = h('section', { className: 'panel', key: 'prog' },
-    h('div', { className: 'panel-head' }, h('h2', null, 'Work Status')),
-    h('p', { className: 'panel-note' }, 'Status comes from the linked enquiry. Stages such as In Progress, Under Review or Filed are not recorded yet.'),
-    visible.length
+  const statusItems = visible.concat(queueEnquiries.filter(isBare))
+  const progress = h('details', { className: 'panel', key: 'prog' },
+    h('summary', null, 'Work Status'),
+    h('p', { className: 'panel-note', style: { marginTop: 8 } }, 'Stages such as In Progress, Under Review or Filed are not recorded yet.'),
+    statusItems.length
       ? h(React.Fragment, null,
           h('div', { className: 'small muted', style: { fontWeight: 600 } }, 'By status'),
-          bars(countBy(visible, i => i.status || NA), null, () => 'teal'),
+          bars(countBy(statusItems, i => i.status || NA), null, () => 'teal'),
           h('div', { className: 'small muted', style: { fontWeight: 600, marginTop: 10 } }, 'By priority'),
-          bars(countBy(visible, i => isFirmReply(i) && (i.priority || NA) === NA ? FIRM_REPLY : (i.priority || NA)), PRIORITY_ORDER.concat(FIRM_REPLY), x => (x === 'Urgent' ? 'urgent' : x === 'High' ? 'high' : '')),
+          bars(countBy(statusItems, i => isFirmReply(i) && (i.priority || NA) === NA ? FIRM_REPLY : (i.priority || NA)), PRIORITY_ORDER.concat(FIRM_REPLY), x => (x === 'Urgent' ? 'urgent' : x === 'High' ? 'high' : '')),
           h('div', { className: 'small muted', style: { fontWeight: 600, marginTop: 10 } }, 'By work type'),
-          bars(countBy(visible, i => workType(i.category_raw) || (isFirmReply(i) ? FIRM_REPLY : NA)), null, x => (/notice/i.test(x) ? 'urgent' : '')))
+          bars(countBy(statusItems, i => workType(i.category_raw) || (isFirmReply(i) ? FIRM_REPLY : NA)), null, x => (/notice/i.test(x) ? 'urgent' : '')))
       : h('div', { className: 'empty' }, 'No items to summarise.'))
 
   // ---- Client overview (all records; row click filters by client) ----
   const byClient = {}
+  const isBareRow = i => Array.isArray(i.message_ids)
   kpiBase.forEach(i => {
     const name = clientName(i)
-    const c = byClient[name] || (byClient[name] = { name, matched: !!i.client, owner: txt(i.assigned_employee), items: 0, urgent: 0, notices: 0, docs: 0, next: '', last: '' })
-    c.items += 1
+    const c = byClient[name] || (byClient[name] = { name, matched: !!i.client, owner: gw ? '' : txt(i.assigned_employee), holders: [], items: 0, urgent: 0, next: '', last: '' })
+    if (!isBareRow(i)) c.items += 1
     if (i.is_urgent) c.urgent += 1
-    if (isNotice(i)) c.notices += 1
-    if (i.is_document_request) c.docs += 1
     ;(i.dates || []).forEach(d => { if (d.date && (d.status === 'today' || d.status === 'upcoming') && (!c.next || d.date < c.next)) c.next = d.date })
     if (txt(i.received_at) > c.last) c.last = txt(i.received_at)
   })
+  // Who has this client's enquiries now, and who reassigned them; each line once.
+  const shownIds = new Set(kpiBase.filter(i => !isBareRow(i)).map(i => i.id))
+  if (assignOn) allEnquiries.forEach(e => {
+    const c = byClient[clientName(e)]
+    if (!c || !e.assigned_to || !(isBare(e) ? !f.channel : e.message_ids.some(id => shownIds.has(id)))) return
+    const a = e.assignment
+    const who = nameRole(e.assigned_to)
+    const row = c.holders.find(x => x.who === who) || (c.holders.push({ who, moved: [] }), c.holders[c.holders.length - 1])
+    if (!a || a.type !== 'reassigned' || !a.assigned_by) return
+    const line = 'Assigned to ' + nameOf(e.assigned_to) + ' by ' + (txt(a.assigned_by.name) || txt(a.assigned_by.label))
+    if (!row.moved.includes(line)) row.moved.push(line)
+  })
+  const holderCell = c => (c.holders.length
+    ? c.holders.map(x => h('div', { key: x.who }, x.who,
+        x.moved.map(line => h('div', { key: line, className: 'small muted' }, h('span', { className: 'b' }, 'Reassigned'), ' ' + line))))
+    : c.matched && c.owner ? c.owner : h('span', { className: 'na' }, NA))
   const clientRows = Object.values(byClient).sort((a, b) => (a.matched === b.matched ? a.name.localeCompare(b.name) : a.matched ? -1 : 1))
   const overview = h('section', { className: 'panel', key: 'clients', id: 'wb-clients' },
-    h('div', { className: 'panel-head' }, h('h2', null, 'Client Overview'), h('span', { className: 'small muted' }, 'Click a row to filter the work queue')),
-    h('p', { className: 'panel-note' }, multi ? (gw ? 'Clients with communications you are allowed to see.' : 'Clients with Gmail or WhatsApp messages shown here.') + ' Assigned to is the client owner recorded in the database.' : gw ? 'Clients with communications you are allowed to see. Assigned to is the client owner recorded in the database.' : 'Clients that have email items. Assigned to is the client owner recorded in the database.'),
+    h('div', { className: 'panel-head' }, h('h2', null, 'Client Overview')),
+    h('p', { className: 'panel-note' }, gw ? 'Select a client to see only their enquiries.' : multi ? 'Clients with Gmail or WhatsApp messages shown here. Assigned to is the client owner recorded in the database.' : 'Clients that have email items. Assigned to is the client owner recorded in the database.'),
     clientRows.length
       ? h('div', { className: 'table-wrap' }, h('table', null,
-          h('thead', null, h('tr', null, ['Client', 'Assigned to', multi ? 'Messages' : 'Emails', 'Urgent', 'Notices', 'Document requests', 'Next due date', 'Last contact'].map(x => h('th', { key: x }, x)))),
+          h('thead', null, h('tr', null, ['Client', 'Assigned to', multi ? 'Messages' : 'Emails', 'Urgent', 'Next due date', 'Last contact'].map(x => h('th', { key: x }, x)))),
           h('tbody', null, clientRows.map(c => h('tr', {
             key: c.name, className: 'clickable', tabIndex: 0,
             onClick: () => setFilters(keepChannel({ client: c.matched ? c.name : '__none' })),
             onKeyDown: e => { if (e.key === 'Enter') setFilters(keepChannel({ client: c.matched ? c.name : '__none' })) }
           },
             h('td', null, h('strong', { style: c.matched ? null : { color: '#8a5300' } }, c.name)),
-            h('td', null, c.matched && c.owner ? c.owner : h('span', { className: 'na' }, NA)),
+            h('td', null, holderCell(c)),
             h('td', null, String(c.items)),
             h('td', null, c.urgent ? h('span', { className: 'b urgent' }, String(c.urgent)) : '0'),
-            h('td', null, c.notices ? h('span', { className: 'b urgent' }, String(c.notices)) : '0'),
-            h('td', null, String(c.docs)),
             h('td', null, c.next ? fmtDate(c.next) : h('span', { className: 'na' }, NA)),
             h('td', null, fmtDateTime(c.last) || NA))))))
       : h('div', { className: 'empty' }, 'No clients with email items.'))
 
   const updated = payload.generated_at ? fmtDateTime(payload.generated_at) : ''
   return wrap([
-    header(ctx.today, h('span', { className: 'small muted' }, updated ? 'Updated ' + updated.replace(/^.*, /, '') + ' · every 30 s' : '')),
-    gw
-      ? h('div', { className: 'notice', key: 'access', role: 'note' },
-          h('strong', null, emp && txt(emp.display_name) ? 'Signed in as ' + txt(emp.display_name) + '. ' : 'Signed in. '),
-          'Real company data. ' + (payload.access && payload.access.employee_scoping === true ? 'Each message is checked against your Org Memory permissions. ' : ''),
-          txt(payload.access && payload.access.note) || 'Only communications Org Memory policy allows for your employee session are shown.')
-      : null,
+    header(ctx.today, updated.replace(/^.*, /, '')),
     // Demo mode has no sign-in: always say so, and say when the data is made up.
     payload.mode === 'demo'
       ? h('div', { className: 'notice', key: 'demo', role: 'note' },
@@ -942,7 +984,7 @@ function renderWorkbench(React, s) {
       h('main', null, queue, excluded),
       h('aside', null, calendar, docs, progress)),
     overview,
-    h('div', { className: 'footer', key: 'foot' }, 'CA Practice · Employee Workbench · ' + (assignOn ? 'reassignment is checked and recorded by Org Memory' : 'read-only view') + ' · last loaded ' + (lastLoaded || '-'))
+    s.toast ? h('div', { className: 'toast', key: 'toast', role: 'status' }, h('div', null, s.toast)) : null
   ])
 }
 
@@ -1032,7 +1074,14 @@ function makePage(ctx) {
     const [expanded, setExpanded] = React.useState({})
     const onToggle = React.useCallback(key => setExpanded(prev => Object.assign({}, prev, { [key]: !prev[key] })), [])
     const [notice, setNotice] = React.useState('')
-    const [lastLoaded, setLastLoaded] = React.useState('')
+    const [moreFilters, setMoreFilters] = React.useState(false)
+    // Short confirmation that goes away by itself.
+    const [toast, setToast] = React.useState('')
+    React.useEffect(() => {
+      if (!toast) return
+      const timer = setTimeout(() => setToast(''), 4000)
+      return () => clearTimeout(timer)
+    }, [toast])
     const [reassign, setReassign] = React.useState({})
     const [reply, setReply] = React.useState({})
     const [restore, setRestore] = React.useState({})
@@ -1050,7 +1099,6 @@ function makePage(ctx) {
         if (result && result.ok !== false) {
           setPayload(result)
           setError('')
-          setLastLoaded(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST')
         } else if (result && AUTH_STATUS.includes(result.status)) {
           // Session ended, access denied or gateway unavailable: never keep
           // showing data the employee may no longer be allowed to see.
@@ -1126,7 +1174,7 @@ function makePage(ctx) {
           return
         }
         setReassign({})
-        setNotice('Enquiry reassigned to ' + (cur.preview.new ? txt(cur.preview.new.name) || txt(cur.preview.new.label) : '') + '. It is no longer in your queue.')
+        setToast('Moved to ' + ((cur.preview.new && (txt(cur.preview.new.name) || txt(cur.preview.new.label))) || 'the new employee'))
         load()
       }
     }), [load])
@@ -1144,7 +1192,7 @@ function makePage(ctx) {
         const r = await raCall('/excluded/' + encodeURIComponent(id) + '/restore', { confirmed: true })
         if (r.ok === false) { setRestore({ id, error: r.error || 'Nothing was changed.' }); return }
         setRestore({})
-        setNotice('The email was moved to the queue.')
+        setToast('Email moved to the queue')
         load()
       }
     }), [load])
@@ -1214,7 +1262,7 @@ function makePage(ctx) {
       'div',
       { style: { height: '100%', overflow: 'auto' } },
       React.createElement('style', null, CSS),
-      renderWorkbench(React, { payload, error, loading, filters, setFilters, onRefresh: load, onReview, notice, lastLoaded, expanded, onToggle, reassign, reassignActions, reply, replyActions, restore, restoreActions, demo, onDemo: onThisDevice() ? onDemo : null })
+      renderWorkbench(React, { payload, error, loading, filters, setFilters, onRefresh: load, onReview, notice, toast, moreFilters, onMoreFilters: () => setMoreFilters(on => !on), expanded, onToggle, reassign, reassignActions, reply, replyActions, restore, restoreActions, demo, onDemo: onThisDevice() ? onDemo : null })
     )
   }
 }
